@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "الملف الشخصي" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-user-circle me-2"></i>{% trans "الملف الشخصي" %}</h3>
+                <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- User Information Card -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-user me-2"></i>{% trans "المعلومات الشخصية" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="avatar-circle bg-primary text-white mx-auto" style="width: 100px; height: 100px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-user fa-3x"></i>
+                        </div>
+                    </div>
+                    
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="40%">{% trans "اسم المستخدم" %}:</th>
+                            <td><strong>{{ user.username }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "الاسم الكامل" %}:</th>
+                            <td>{{ user.get_full_name|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "الاسم الأول" %}:</th>
+                            <td>{{ user.first_name|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "اسم العائلة" %}:</th>
+                            <td>{{ user.last_name|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "البريد الإلكتروني" %}:</th>
+                            <td>
+                                {% if user.email %}
+                                    <i class="fas fa-envelope me-2"></i>{{ user.email }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "رقم الهاتف" %}:</th>
+                            <td>
+                                {% if user.phone %}
+                                    <i class="fas fa-phone me-2"></i>{{ user.phone }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "الدور الوظيفي" %}:</th>
+                            <td>
+                                <span class="badge {% if user.role == 'admin' %}bg-danger{% elif user.role == 'manager' %}bg-primary{% else %}bg-success{% endif %}">
+                                    {{ user.get_role_display }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "الحالة" %}:</th>
+                            <td>
+                                {% if user.is_active %}
+                                    <span class="badge bg-success">{% trans "نشط" %}</span>
+                                {% else %}
+                                    <span class="badge bg-danger">{% trans "غير نشط" %}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Details Card -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>{% trans "تفاصيل الحساب" %}</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="40%">{% trans "تاريخ الإنشاء" %}:</th>
+                            <td>{{ user.date_joined|date:"Y-m-d H:i" }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "آخر تسجيل دخول" %}:</th>
+                            <td>
+                                {% if user.last_login %}
+                                    {{ user.last_login|date:"Y-m-d H:i" }}
+                                {% else %}
+                                    {% trans "لم يسجل دخول بعد" %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "مسؤول النظام" %}:</th>
+                            <td>
+                                {% if user.is_superuser %}
+                                    <i class="fas fa-check-circle text-success"></i> {% trans "نعم" %}
+                                {% else %}
+                                    <i class="fas fa-times-circle text-danger"></i> {% trans "لا" %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "صلاحيات الموظفين" %}:</th>
+                            <td>
+                                {% if user.is_staff %}
+                                    <i class="fas fa-check-circle text-success"></i> {% trans "نعم" %}
+                                {% else %}
+                                    <i class="fas fa-times-circle text-danger"></i> {% trans "لا" %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+
+                    <hr>
+
+                    <h6 class="mb-3"><i class="fas fa-key me-2"></i>{% trans "الصلاحيات" %}</h6>
+                    {% if user.permissions %}
+                        <div class="row">
+                            {% for key, value in user.permissions.items %}
+                                <div class="col-md-6 mb-2">
+                                    <small>
+                                        {% if value %}
+                                            <i class="fas fa-check text-success me-1"></i>
+                                        {% else %}
+                                            <i class="fas fa-times text-danger me-1"></i>
+                                        {% endif %}
+                                        {{ key }}
+                                    </small>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">{% trans "لا توجد صلاحيات محددة" %}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions Card -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="fas fa-cog me-2"></i>{% trans "الإعدادات" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <a href="#" class="btn btn-primary w-100">
+                                <i class="fas fa-edit me-2"></i>{% trans "تعديل الملف الشخصي" %}
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="#" class="btn btn-warning w-100">
+                                <i class="fas fa-lock me-2"></i>{% trans "تغيير كلمة المرور" %}
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="{% url 'accounts:logout' %}" class="btn btn-danger w-100">
+                                <i class="fas fa-sign-out-alt me-2"></i>{% trans "تسجيل الخروج" %}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

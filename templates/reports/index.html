@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "التقارير" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-chart-bar me-2"></i>{% trans "التقارير | Reports" %}</h3>
+                <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-home me-2"></i>{% trans "لوحة التحكم | Dashboard" %}
+                </a>
+                <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Financial Report -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 border-primary">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-chart-line fa-3x text-primary"></i>
+                    </div>
+                    <h5 class="card-title">{% trans "التقرير المالي | Financial Report" %}</h5>
+                    <p class="card-text">{% trans "عرض الإيرادات والمصاريف والأرباح | Show revenues, expenses and profit" %}</p>
+                    <a href="{% url 'reports:financial' %}" class="btn btn-primary">
+                        <i class="fas fa-eye me-2"></i>{% trans "عرض التقرير | View Report" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Income Statement -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 border-info">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-list-alt fa-3x text-info"></i>
+                    </div>
+                    <h5 class="card-title">{% trans "قائمة الدخل | Income Statement" %}</h5>
+                    <p class="card-text">{% trans "عرض الإيرادات والمصاريف وصافي الربح" %}</p>
+                    <a href="{% url 'reports:income_statement' %}" class="btn btn-info">
+                        <i class="fas fa-eye me-2"></i>{% trans "عرض التقرير | View Report" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Balance Sheet -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 border-warning">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-balance-scale fa-3x text-warning"></i>
+                    </div>
+                    <h5 class="card-title">{% trans "الميزانية | Balance Sheet" %}</h5>
+                    <p class="card-text">{% trans "عرض الأصول والالتزامات وحقوق الملكية" %}</p>
+                    <a href="{% url 'reports:balance_sheet' %}" class="btn btn-warning">
+                        <i class="fas fa-eye me-2"></i>{% trans "عرض التقرير | View Report" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Guests Report -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 border-success">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-users fa-3x text-success"></i>
+                    </div>
+                    <h5 class="card-title">{% trans "تقرير النزلاء | Guests Report" %}</h5>
+                    <p class="card-text">{% trans "إحصائيات وتفاصيل النزلاء | Guests statistics and details" %}</p>
+                    <a href="{% url 'guests:list' %}" class="btn btn-success">
+                        <i class="fas fa-eye me-2"></i>{% trans "عرض التقرير | View Report" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Guests Statement Report -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 border-primary">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-user-check fa-3x text-primary"></i>
+                    </div>
+                    <h5 class="card-title">{% trans "كشف النزلاء | Guests Statement" %}</h5>
+                    <p class="card-text">{% trans "إجمالي كل نزيل أو تفاصيل نزيل واحد" %}</p>
+                    <a href="{% url 'reports:guests_statement' %}" class="btn btn-primary">
+                        <i class="fas fa-eye me-2"></i>{% trans "عرض التقرير | View Report" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reservations Report -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 border-info">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-calendar-check fa-3x text-info"></i>
+                    </div>
+                    <h5 class="card-title">{% trans "تقرير الحجوزات | Reservations Report" %}</h5>
+                    <p class="card-text">{% trans "تفاصيل جميع الحجوزات | Details of all reservations" %}</p>
+                    <a href="{% url 'reservations:list' %}" class="btn btn-info">
+                        <i class="fas fa-eye me-2"></i>{% trans "عرض التقرير | View Report" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rooms Report -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 border-warning">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-door-open fa-3x text-warning"></i>
+                    </div>
+                    <h4 class="card-title">{% trans "تقرير الغرف | Rooms Report" %}</h4>
+                    <p class="card-text">{% trans "حالة الغرف والإشغال | Rooms status and occupancy" %}</p>
+                    <a href="{% url 'core:rooms' %}" class="btn btn-warning">
+                        <i class="fas fa-eye me-2"></i>{% trans "عرض التقرير | View Report" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoices Report -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 border-danger">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-file-invoice fa-3x text-danger"></i>
+                    </div>
+                    <h4 class="card-title">{% trans "تقرير الفواتير | Invoices Report" %}</h4>
+                    <p class="card-text">{% trans "جميع الفواتير والمدفوعات | All invoices and payments" %}</p>
+                    <a href="{% url 'invoices:list' %}" class="btn btn-danger">
+                        <i class="fas fa-eye me-2"></i>{% trans "عرض التقرير | View Report" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expenses Report -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 border-secondary">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-money-bill-wave fa-3x text-secondary"></i>
+                    </div>
+                    <h4 class="card-title">{% trans "تقرير المصاريف | Expenses Report" %}</h4>
+                    <p class="card-text">{% trans "تفاصيل جميع المصاريف | Details of all expenses" %}</p>
+                    <a href="{% url 'expenses:list' %}" class="btn btn-secondary">
+                        <i class="fas fa-eye me-2"></i>{% trans "عرض التقرير | View Report" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Log Report -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 border-dark">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-history fa-3x text-dark"></i>
+                    </div>
+                    <h4 class="card-title">{% trans "سجل التعديلات | Edit Log" %}</h4>
+                    <p class="card-text">{% trans "جميع التعديلات على الحجوزات والفواتير والمصاريف" %}</p>
+                    <a href="{% url 'reports:edits' %}" class="btn btn-dark">
+                        <i class="fas fa-eye me-2"></i>{% trans "عرض التقرير | View Report" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

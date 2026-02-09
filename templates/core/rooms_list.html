@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+{% load i18n bilingual_tags %}
+
+{% block title %}الغرف | Rooms - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3>إدارة الغرف | Rooms Management</h3>
+                <div class="d-flex gap-2">
+                    {% if user.is_superuser %}
+                        <a href="{% url 'core:room_add' %}" class="btn btn-primary">
+                            {% trans "إضافة غرفة | Add Room" %}
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        {% trans "لوحة التحكم | Dashboard" %}
+                    </a>
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        العودة | Back
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">المبنى | Building</label>
+                            <select name="building" class="form-select">
+                                <option value="">جميع المباني | All Buildings</option>
+                                {% for building in buildings %}
+                                <option value="{{ building.id }}" {% if request.GET.building == building.id|stringformat:"s" %}selected{% endif %}>
+                                    {% bilingual_attr building "name" %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">نوع الغرفة | Room Type</label>
+                            <select name="room_type" class="form-select">
+                                <option value="">جميع الأنواع | All Types</option>
+                                <option value="single" {% if request.GET.room_type == "single" %}selected{% endif %}>فردية | Single</option>
+                                <option value="double" {% if request.GET.room_type == "double" %}selected{% endif %}>مزدوجة | Double</option>
+                                <option value="suite" {% if request.GET.room_type == "suite" %}selected{% endif %}>جناح | Suite</option>
+                                <option value="family" {% if request.GET.room_type == "family" %}selected{% endif %}>عائلية | Family</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">الحالة | Status</label>
+                            <select name="status" class="form-select">
+                                <option value="">جميع الحالات | All Status</option>
+                                <option value="available" {% if request.GET.status == "available" %}selected{% endif %}>متاحة | Available</option>
+                                <option value="occupied" {% if request.GET.status == "occupied" %}selected{% endif %}>محجوزة | Occupied</option>
+                                <option value="maintenance" {% if request.GET.status == "maintenance" %}selected{% endif %}>صيانة | Maintenance</option>
+                                <option value="cleaning" {% if request.GET.status == "cleaning" %}selected{% endif %}>تنظيف | Cleaning</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-filter me-2"></i>تصفية | Filter
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rooms Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>الغرفة | Room</th>
+                                    <th>المبنى | Building</th>
+                                    <th>النوع | Type</th>
+                                    <th>الطابق | Floor</th>
+                                    <th>السعر | Price</th>
+                                    <th>الحالة | Status</th>
+                                    <th>الإجراءات | Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for room in rooms %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ room.room_number }}</td>
+                                    <td>{% bilingual_attr room.building "name" %}</td>
+                                    <td>
+                                        {% if room.room_type == 'single' %}فردية | Single
+                                        {% elif room.room_type == 'double' %}مزدوجة | Double
+                                        {% elif room.room_type == 'suite' %}جناح | Suite
+                                        {% else %}عائلية | Family{% endif %}
+                                    </td>
+                                    <td>{{ room.floor }}</td>
+                                    <td>{{ room.price_per_day }}</td>
+                                    <td>
+                                        {% if room.status == 'available' %}متاحة | Available
+                                        {% elif room.status == 'occupied' %}محجوزة | Occupied
+                                        {% elif room.status == 'cleaning' %}قيد التنظيف | Cleaning
+                                        {% elif room.status == 'maintenance' %}صيانة | Maintenance
+                                        {% else %}محجوزة | Reserved{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if room.status == 'available' %}
+                                            <a href="{% url 'reservations:create' %}?room={{ room.id }}" class="btn btn-sm btn-outline-primary">تسجيل دخول</a>
+                                        {% elif room.status == 'occupied' %}
+                                            {% with reservation=room.get_current_reservation %}
+                                                {% if reservation %}
+                                                    <a href="{% url 'core:checkout' reservation.id %}" class="btn btn-sm btn-outline-warning checkout-btn" data-room-id="{{ room.id }}">تسجيل خروج</a>
+                                                {% else %}
+                                                    <span class="text-warning">لا توجد حجوزات نشطة</span>
+                                                {% endif %}
+                                            {% endwith %}
+                                        {% elif room.status == 'cleaning' %}
+                                            <a href="{% url 'core:mark_cleaned' room.id %}" class="btn btn-sm btn-outline-success">تم التنظيف</a>
+                                        {% endif %}
+                                        {% if user.is_superuser %}
+                                            <a href="{% url 'core:room_edit' room.id %}" class="btn btn-sm btn-outline-secondary">تعديل</a>
+                                            <a href="{% url 'core:room_delete' room.id %}" class="btn btn-sm btn-outline-danger">حذف</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center">
+                                        لا توجد غرف متاحة | No rooms available
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="row mt-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3>{{ total_rooms }}</h3>
+                    <p class="mb-0">إجمالي الغرف | Total Rooms</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3>{{ available_rooms }}</h3>
+                    <p class="mb-0">غرف متاحة | Available Rooms</p>
+                </div>
+            </div>
+        </div>
+	        <div class="col-md-3 mb-3">
+	            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3>{{ occupied_rooms }}</h3>
+                    <p class="mb-0">غرف محجوزة | Occupied Rooms</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h3>{{ maintenance_rooms }}</h3>
+                    <p class="mb-0">غرف صيانة | Maintenance Rooms</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if we just came back from checkout/print
+    const urlParams = new URLSearchParams(window.location.search);
+    const fromCheckout = urlParams.get('from') === 'checkout';
+
+    if (fromCheckout) {
+        // Reload the page to show updated room status
+        setTimeout(function() {
+            window.location.href = '{% url "core:rooms" %}';
+        }, 1000);
+    }
+
+    // Add click handler to checkout buttons
+    document.querySelectorAll('.checkout-btn').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            // Store that we're coming from checkout
+            sessionStorage.setItem('fromCheckout', 'true');
+        });
+    });
+
+    // Check if we stored checkout flag
+    if (sessionStorage.getItem('fromCheckout') === 'true') {
+        sessionStorage.removeItem('fromCheckout');
+        // Reload page after 2 seconds to show updated status
+        setTimeout(function() {
+            window.location.reload();
+        }, 2000);
+    }
+});
+</script>
+{% endblock %}
+

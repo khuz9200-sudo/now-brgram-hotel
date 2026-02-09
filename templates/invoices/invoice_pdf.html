@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+{% load i18n bilingual_tags %}
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>فاتورة {{ invoice.invoice_number }}</title>
+    <style>
+        @media print {
+            @page {
+                size: A4;
+                margin: 0.3cm;
+            }
+            body {
+                margin: 0;
+                padding: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            direction: rtl;
+            text-align: right;
+            padding: 4px;
+            background: white;
+            font-size: 16px;
+            line-height: 1.25;
+        }
+        
+        .invoice-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 8px;
+            page-break-inside: avoid;
+        }
+        
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #0d6efd;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+            page-break-inside: avoid;
+        }
+        
+        .header h1 {
+            color: #0d6efd;
+            font-size: 24px;
+            margin-bottom: 6px;
+        }
+        
+        .header h2 {
+            color: #666;
+            font-size: 15px;
+            font-weight: normal;
+        }
+        
+        .invoice-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 6px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            page-break-inside: avoid;
+        }
+        
+        .invoice-info div {
+            flex: 1;
+        }
+        
+        .invoice-info strong {
+            color: #0d6efd;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .section {
+            margin-bottom: 8px;
+            page-break-inside: avoid;
+        }
+        
+        .section-title {
+            background: #0d6efd;
+            color: white;
+            padding: 4px 8px;
+            font-size: 15px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            border-radius: 3px;
+        }
+        
+        .info-table {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        
+        .info-table tr {
+            border-bottom: 1px solid #eee;
+        }
+        
+        .info-table td {
+            padding: 4px 3px;
+        }
+        
+        .info-table td:first-child {
+            font-weight: bold;
+            color: #666;
+            width: 30%;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        
+        .items-table thead {
+            background: #0d6efd;
+            color: white;
+        }
+        
+        .items-table th,
+        .items-table td {
+            padding: 4px;
+            text-align: center;
+            border: 1px solid #dee2e6;
+            font-size: 14px;
+        }
+        
+        .items-table tbody tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        .totals {
+            margin-top: 6px;
+            float: left;
+            width: 50%;
+            page-break-inside: avoid;
+        }
+        
+        .totals table {
+            width: 100%;
+        }
+        
+        .totals td {
+            padding: 4px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .totals td:first-child {
+            font-weight: bold;
+            color: #666;
+        }
+
+        .totals tr:last-child {
+            border-top: 2px solid #0d6efd;
+            font-size: 16px;
+            font-weight: bold;
+            color: #0d6efd;
+        }
+
+        .footer {
+            clear: both;
+            text-align: center;
+            margin-top: 10px;
+            padding-top: 6px;
+            border-top: 2px solid #0d6efd;
+            color: #0d6efd;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .print-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            padding: 10px 20px;
+            background: #0d6efd;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .print-button:hover {
+            background: #0b5ed7;
+        }
+    </style>
+</head>
+<body>
+    <button class="print-button no-print" onclick="window.print()">
+        طباعة | Print / حفظ PDF | Save PDF
+    </button>
+
+    <div class="invoice-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>{{ system_settings.company_name_ar }}</h1>
+            <h3>فاتورة رسمية | Official Invoice</h3>
+            <p>الرقم الضريبي | Tax Number: {{ system_settings.tax_number }}</p>
+        </div>
+
+        <!-- Invoice Info -->
+        <div class="invoice-info">
+            <div>
+                <strong>رقم الفاتورة | Invoice Number</strong>
+                {{ invoice.invoice_number }}
+            </div>
+            <div>
+                <strong>تاريخ الإصدار | Issue Date</strong>
+                {{ invoice.invoice_date|date:"d/m/Y" }}
+            </div>
+            <div>
+                <strong>الحالة | Status</strong>
+                {{ invoice.get_status_display }}
+            </div>
+        </div>
+
+        <!-- Guest Information -->
+        <div class="section">
+            <div class="section-title">النزيل | Guest Information</div>
+            <table class="info-table">
+                    <tr>
+                    <td>الاسم | Name</td>
+                    <td>{% with guest=invoice.reservation.guest %}{% bilingual_attr guest "name" %}{% if guest.tribe %} {{ guest.tribe }}{% endif %}{% endwith %}</td>
+                <tr>
+                    <td>مجموع المبلغ | Total Amount</td>
+                    <td>{{ invoice.total_amount }} ريال</td>
+                </tr>
+                </tr>
+                <tr>
+                    <td>رقم الهاتف | Phone Number</td>
+                    <td>{{ invoice.reservation.guest.phone }}</td>
+                </tr>
+                <tr>
+                    <td>الجنسية | Nationality</td>
+                    <td>{{ invoice.reservation.guest.nationality|nationality_label }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Reservation Information -->
+        <div class="section">
+            <div class="section-title">الإقامة | Reservation Information</div>
+            <table class="info-table">
+                <tr>
+                    <td>رقم الغرفة | Room Number</td>
+                    <td>{{ invoice.reservation.room }}</td>
+                </tr>
+                <tr>
+                    <td>نوع الغرفة | Room Type</td>
+                    <td>{{ invoice.reservation.room.get_room_type_display }}</td>
+                </tr>
+                <tr>
+                    <td>تاريخ ووقت الدخول | Check-in Date &amp; Time</td>
+                    <td>{{ invoice.reservation.check_in|date:"d/m/Y H:i" }}</td>
+                </tr>
+                <tr>
+                    <td>تاريخ ووقت الخروج | Check-out Date &amp; Time</td>
+                    <td>
+                        {% if invoice.reservation.actual_check_out %}
+                            {{ invoice.reservation.actual_check_out|date:"d/m/Y H:i" }}
+                        {% else %}
+                            {{ invoice.reservation.check_out|date:"d/m/Y" }}
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <td>عدد الليالي | Number of Nights</td>
+                    <td>{{ invoice.reservation.duration_days }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Invoice Items -->
+        <div class="section">
+            <div class="section-title">تفاصيل الرسوم | Charges Details</div>
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>الوصف | Description</th>
+                        <th>الكمية | Quantity</th>
+                        <th>سعر الوحدة | Unit Price</th>
+                        <th>الإجمالي | Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in invoice.items.all %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            {% if item.description_ar and "إقامة" in item.description_ar %}
+                                {{ invoice.reservation.room.room_number }}
+                            {% elif item.description_en and "Accommodation" in item.description_en %}
+                                {{ invoice.reservation.room.room_number }}
+                            {% else %}
+                                {{ item.description_ar }}
+                            {% endif %}
+                        </td>
+                        <td>{{ item.quantity }}</td>
+                        <td>{{ item.unit_price }} ريال</td>
+                        <td>{{ item.total }} ريال</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Totals -->
+        <div class="totals">
+            <table>
+                <tr>
+                    <td>المجموع الفرعي | Subtotal</td>
+                    <td>{{ invoice.subtotal }} ريال</td>
+                </tr>
+                {% if invoice.discount > 0 %}
+                <tr>
+                    <td>الخصم | Discount</td>
+                    <td>- {{ invoice.discount }} ريال</td>
+                </tr>
+                {% endif %}
+                <tr>
+                    <td>الضريبة | Tax ({{ system_settings.tax_percentage }}%)</td>
+                    <td>{{ invoice.tax_amount }} ريال</td>
+                </tr>
+                <tr>
+                    <td>مجموع الريالات | Total Amount</td>
+                    <td>{{ invoice.total }} ريال</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            شكراً لتعاملكم معنا | Thank you for your business
+        </div>
+    </div>
+
+    <script>
+        // Auto print when page loads (optional)
+        // window.onload = function() { window.print(); }
+    </script>
+</body>
+</html>
+

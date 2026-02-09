@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load i18n bilingual_tags %}
+
+{% block title %}{% trans "الفواتير" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center page-header">
+                <h3><i class="fas fa-file-invoice me-2"></i>{% trans "إدارة الفواتير" %}</h3>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-primary" onclick="window.print()">
+                        <i class="fas fa-print me-2"></i>{% trans "طباعة" %}
+                    </button>
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-home me-2"></i>{% trans "لوحة التحكم | Dashboard" %}
+                    </a>
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoices Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-2 align-items-end mb-3 no-print">
+                        <div class="col-12 col-md-3">
+                            <label class="form-label mb-1">{% trans "التاريخ" %}</label>
+                            <input type="date" name="date" value="{{ filter_date }}" class="form-control">
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label mb-1">{% trans "رقم الهوية" %}</label>
+                            <input type="text" name="id_number" value="{{ filter_id_number }}" class="form-control" placeholder="{% trans 'رقم الهوية' %}">
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label mb-1">{% trans "رقم الفاتورة" %}</label>
+                            <input type="text" name="invoice_number" value="{{ filter_invoice_number }}" class="form-control" placeholder="{% trans 'رقم الفاتورة' %}">
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <button type="submit" class="btn btn-primary w-100">{% trans "بحث" %}</button>
+                        </div>
+                    </form>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>{% trans "رقم الفاتورة" %}</th>
+                                    <th>{% trans "النزيل" %}</th>
+                                    <th>{% trans "الغرفة" %}</th>
+                                    <th>{% trans "الدخول" %}</th>
+                                    <th>{% trans "الخروج" %}</th>
+                                    <th>{% trans "التاريخ" %}</th>
+                                    <th>{% trans "النوع" %}</th>
+                                    <th>{% trans "طريقة الدفع" %} | Payment</th>
+                                    <th>{% trans "تم التعديل" %}</th>
+                                    <th>{% trans "سعر الليلة" %}</th>
+                                    <th>{% trans "الإجمالي" %}</th>
+                                    <th>{% trans "الإجراءات" %}</th>
+                                </tr>
+                            </thead>
+	                            <tbody>
+	                                {% for invoice in invoices %}
+	                                <tr class="{% if invoice.payment_method == 'unpaid' %}unpaid-row{% endif %} {% if invoice.edit_logs.all|length %}modified-invoice-row{% endif %}">
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>
+                                        <strong>{{ invoice.invoice_number }}</strong>
+	                                        {% if invoice.payment_method == 'unpaid' %}
+	                                            <span class="badge unpaid-badge ms-2">{% trans "غير مدفوع" %}</span>
+	                                        {% endif %}
+                                        {% if invoice.edit_logs.all|length %}
+                                            <span class="badge bg-warning text-dark ms-2">{% trans "معدلة" %}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{% with guest=invoice.reservation.guest %}{% bilingual_attr guest "name" %}{% if guest.tribe %} {{ guest.tribe }}{% endif %}{% endwith %}</td>
+                                    <td><span class="badge bg-info">{{ invoice.reservation.room.room_number }}</span></td>
+                                    <td>
+                                        {% with d=invoice.reservation.check_in|date:"Y-m-d" t=invoice.reservation.check_in|time:"H:i" %}
+                                            <span>{{ d }}</span>
+                                            <span class="text-muted ms-1">{% if t %}{{ t }}{% else %}-{% endif %}</span>
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        {% if invoice.reservation.actual_check_out %}
+                                            {% with d=invoice.reservation.actual_check_out|date:"Y-m-d" t=invoice.reservation.actual_check_out|date:"H:i" %}
+                                                <span>{{ d }}</span>
+                                                <span class="text-muted ms-1">{% if t %}{{ t }}{% else %}-{% endif %}</span>
+                                            {% endwith %}
+                                        {% elif invoice.reservation.check_out %}
+                                            {% with d=invoice.reservation.check_out|date:"Y-m-d" %}
+                                                <span>{{ d }}</span>
+                                                <span class="text-muted ms-1">-</span>
+                                            {% endwith %}
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ invoice.invoice_date|date:"Y-m-d" }}</td>
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            {% if invoice.invoice_type == 'daily' %}{% trans "يومية" %}
+                                            {% elif invoice.invoice_type == 'monthly' %}{% trans "شهرية" %}
+                                            {% else %}{% trans "عرض سعر" %}{% endif %}
+                                        </span>
+                                    </td>
+	                                    <td>
+	                                        <span class="badge {% if invoice.payment_method == 'unpaid' %}unpaid-badge{% else %}bg-info{% endif %}">
+	                                            {{ invoice.get_payment_method_display }}
+	                                        </span>
+	                                    </td>
+                                    <td>
+                                        {% if invoice.edit_logs.all|length %}
+                                            <span class="badge bg-warning text-dark">{% trans "نعم" %}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{% trans "لا" %}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="text-muted">{{ invoice.reservation.price_per_day }} ر.ع | OMR</span>
+                                    </td>
+                                    <td><strong>{{ invoice.total }} ر.ع | OMR</strong></td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+	                                            {% if user.is_superuser and invoice.payment_method == 'unpaid' %}
+	                                                <a href="{% url 'invoices:settle' invoice.pk %}?next={% url 'invoices:list' %}" class="btn btn-sm btn-success" title="دفع">
+	                                                    <i class="fas fa-money-bill"></i>
+	                                                </a>
+	                                            {% endif %}
+                                            <a href="{% url 'invoices:detail' invoice.pk %}" class="btn btn-sm btn-info" title="{% trans 'عرض' %}">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{% url 'invoices:professional' invoice.pk %}" class="btn btn-sm btn-primary" title="{% trans 'فاتورة احترافية' %}">
+                                                <i class="fas fa-file-invoice"></i>
+                                            </a>
+                                            <a href="{% url 'invoices:pdf' invoice.pk %}" class="btn btn-sm btn-danger" title="{% trans 'تحميل PDF' %}" target="_blank">
+                                                <i class="fas fa-file-pdf"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="13" class="text-center">
+                                        <div class="alert alert-info mb-0">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            {% trans "لا توجد فواتير" %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<style>
+    .modified-invoice-row {
+        background-color: #ffe5c4;
+    }
+    .modified-invoice-row:hover {
+        background-color: #ffd7a3;
+    }
+
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        .page-header i {
+            display: none !important;
+        }
+        .btn,
+        .card-header,
+        .navbar,
+        .footer,
+        .sidebar {
+            display: none !important;
+        }
+        .table {
+            font-size: 12px;
+        }
+        .table td,
+        .table th {
+            padding: 0.35rem 0.4rem;
+        }
+    }
+</style>
+

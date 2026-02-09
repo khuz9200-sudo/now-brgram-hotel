@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% load i18n bilingual_tags %}
+
+{% block title %}{% trans "التقرير المالي" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-chart-line me-2"></i>{% trans "التقرير المالي" %}</h3>
+                <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-home me-2"></i>{% trans "لوحة التحكم | Dashboard" %}
+                </a>
+                <a href="{% url 'reports:index' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">{% trans "من تاريخ | From Date" %}</label>
+                            <input type="date" name="start_date" class="form-control" value="{{ start_date|date:'Y-m-d' }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">{% trans "إلى تاريخ | To Date" %}</label>
+                            <input type="date" name="end_date" class="form-control" value="{{ end_date|date:'Y-m-d' }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">{% trans "الفندق | Hotel" %}</label>
+                            <select name="hotel" class="form-select">
+                                <option value="">{% trans "الكل | All" %}</option>
+                                <option value="hotel1" {% if selected_hotel_choice == 'hotel1' %}selected{% endif %}>{% trans "فندق 1 | Hotel 1" %}</option>
+                                <option value="hotel2" {% if selected_hotel_choice == 'hotel2' %}selected{% endif %}>{% trans "فندق 2 | Hotel 2" %}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">{% trans "المبنى | Building" %}</label>
+                            <select name="building" class="form-select">
+                                <option value="">{% trans "جميع المباني | All Buildings" %}</option>
+                                {% for building in buildings %}
+                                <option value="{{ building.id }}" {% if selected_building == building.id|stringformat:"s" %}selected{% endif %}>
+                                    {% bilingual_attr building "name" %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-filter me-2"></i>{% trans "تصفية | Filter" %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card bg-success text-white h-100">
+                <div class="card-body text-center">
+                    <h6 class="card-title">{% trans "إجمالي الإيرادات | Total Revenue" %}</h6>
+                    <h3 class="mb-0">{{ total_revenue|floatformat:2 }} {% trans "ريال | OMR" %}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card bg-danger text-white h-100">
+                <div class="card-body text-center">
+                    <h6 class="card-title">{% trans "إجمالي المصاريف | Total Expenses" %}</h6>
+                    <h3 class="mb-0">{{ total_expenses|floatformat:2 }} {% trans "ريال | OMR" %}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card {% if net_profit >= 0 %}bg-primary{% else %}bg-warning{% endif %} text-white h-100">
+                <div class="card-body text-center">
+                    <h6 class="card-title">{% trans "صافي الربح | Net Profit" %}</h6>
+                    <h3 class="mb-0">{{ net_profit|floatformat:2 }} {% trans "ريال | OMR" %}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>{% trans "تفاصيل التقرير" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-success"><i class="fas fa-arrow-up me-2"></i>{% trans "الإيرادات | Revenue" %}</h6>
+                            <table class="table table-sm">
+                                <tr>
+                                    <td>{% trans "الفترة | Period" %}</td>
+                                    <td><strong>{{ start_date|date:"Y-m-d" }} - {{ end_date|date:"Y-m-d" }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>{% trans "إجمالي الإيرادات | Total Revenue" %}</td>
+                                    <td><strong class="text-success">{{ total_revenue|floatformat:2 }} {% trans "ريال | OMR" %}</strong></td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-danger"><i class="fas fa-arrow-down me-2"></i>{% trans "المصاريف | Expenses" %}</h6>
+                            <table class="table table-sm">
+                                <tr>
+                                    <td>{% trans "الفترة | Period" %}</td>
+                                    <td><strong>{{ start_date|date:"Y-m-d" }} - {{ end_date|date:"Y-m-d" }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>{% trans "إجمالي المصاريف | Total Expenses" %}</td>
+                                    <td><strong class="text-danger">{{ total_expenses|floatformat:2 }} {% trans "ريال | OMR" %}</strong></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <h6 class="text-primary"><i class="fas fa-calculator me-2"></i>{% trans "الملخص | Summary" %}</h6>
+                            <table class="table table-bordered">
+                                <tr>
+                                    <td width="50%"><strong>{% trans "إجمالي الإيرادات | Total Revenue" %}</strong></td>
+                                    <td class="text-end text-success"><strong>{{ total_revenue|floatformat:2 }} {% trans "ريال | OMR" %}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>{% trans "إجمالي المصاريف | Total Expenses" %}</strong></td>
+                                    <td class="text-end text-danger"><strong>{{ total_expenses|floatformat:2 }} {% trans "ريال | OMR" %}</strong></td>
+                                </tr>
+                                <tr class="table-primary">
+                                    <td><strong>{% trans "صافي الربح/الخسارة | Net Profit/Loss" %}</strong></td>
+                                    <td class="text-end"><strong class="fs-6">{{ net_profit|floatformat:2 }} {% trans "ريال | OMR" %}</strong></td>
+                                </tr>
+                            </table>
+                            <small class="text-muted">{% trans "ملاحظة: الصافي = إجمالي الإيرادات - إجمالي المصاريف." %}</small>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-3">
+                        <button class="btn btn-primary" onclick="window.print()">
+                            <i class="fas fa-print me-2"></i>{% trans "طباعة التقرير | Print Report" %}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load i18n bilingual_tags %}
+
+{% block title %}{{ title }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3 class="mb-0"><i class="fas fa-clock text-danger me-2"></i>{{ title }}</h3>
+                <div>
+                    <a href="{{ next_url|default:'/' }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-9 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header bg-danger text-white">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span><i class="fas fa-bed me-2"></i>{{ reservation.room }}</span>
+                        <span><i class="fas fa-user me-2"></i>{% bilingual_attr reservation.guest "name" %}</span>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <div class="fw-bold">{% trans "ملاحظة | Note" %}</div>
+                        <div class="small text-muted">
+                            {% trans "وقت الخروج الرسمي: 1:00 PM. رسوم التأخير متاحة بعد 3:00 PM وبقرار الموظف." %}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <div class="text-muted">{% trans "تاريخ الخروج | Check-out" %}</div>
+                            <div class="fw-bold">{{ reservation.check_out|default:"-" }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted">{% trans "السعر اليومي | Price per day" %}</div>
+                            <div class="fw-bold">{{ reservation.price_per_day }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted">{% trans "طريقة الدفع الحالية | Current payment" %}</div>
+                            <div class="fw-bold">{{ reservation.payment_method|default:"-" }}</div>
+                        </div>
+                    </div>
+
+                    <form method="post" class="row g-3" novalidate>
+                        {% csrf_token %}
+                        {% if next_url %}
+                            <input type="hidden" name="next" value="{{ next_url }}">
+                        {% endif %}
+
+                        <div class="col-12">
+                            <label class="form-label fw-bold">{{ form.charge_type.label }}</label>
+                            <div class="border rounded p-2">{{ form.charge_type }}</div>
+                            {% if form.charge_type.errors %}
+                                <div class="text-danger small mt-1">{{ form.charge_type.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6" id="customAmountWrap" style="display:none;">
+                            <label class="form-label">{{ form.custom_amount.label }}</label>
+                            {{ form.custom_amount }}
+                            {% if form.custom_amount.errors %}
+                                <div class="text-danger small mt-1">{{ form.custom_amount.errors }}</div>
+                            {% endif %}
+                        </div>
+
+	                        <div class="col-md-6">
+	                            <label class="form-label">{{ form.paid_now.label }}</label>
+	                            {{ form.paid_now }}
+	                            {% if form.paid_now.errors %}
+	                                <div class="text-danger small mt-1">{{ form.paid_now.errors }}</div>
+	                            {% endif %}
+	                            <div class="form-text">
+	                                {% trans "إذا لم يتم الدفع الآن سيتم تسجيلها كـ غير مدفوع ولن تدخل ضمن مجاميع اليوم." %}
+	                            </div>
+	                        </div>
+
+	                        <div class="col-md-6" id="paymentMethodWrap">
+                            <label class="form-label">{{ form.payment_method.label }}</label>
+                            {{ form.payment_method }}
+                            {% if form.payment_method.errors %}
+                                <div class="text-danger small mt-1">{{ form.payment_method.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-receipt me-2"></i>{% trans "تأكيد الاحتساب | Confirm charge" %}
+                            </button>
+                            <a href="{{ next_url|default:'/' }}" class="btn btn-outline-secondary ms-2">
+                                {% trans "إلغاء | Cancel" %}
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+  function updateCustomAmountVisibility() {
+    var selected = document.querySelector('input[name="charge_type"]:checked');
+    var wrap = document.getElementById('customAmountWrap');
+    if (!wrap) return;
+    wrap.style.display = (selected && selected.value === 'custom') ? '' : 'none';
+  }
+	  function togglePaymentMethod() {
+	    var paidNow = document.querySelector('[name="paid_now"]');
+	    var wrap = document.getElementById('paymentMethodWrap');
+	    if (!paidNow || !wrap) return;
+	    wrap.style.display = (paidNow.value === 'no') ? 'none' : '';
+	  }
+	  document.addEventListener('change', function (e) {
+	    if (e.target && e.target.name === 'charge_type') updateCustomAmountVisibility();
+	    if (e.target && e.target.name === 'paid_now') togglePaymentMethod();
+	  });
+	  updateCustomAmountVisibility();
+	  togglePaymentMethod();
+})();
+</script>
+{% endblock %}
+

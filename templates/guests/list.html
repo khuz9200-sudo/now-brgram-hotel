@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% load i18n bilingual_tags %}
+
+{% block title %}{% trans "النزلاء | Guests" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-users me-2"></i>{% trans "إدارة النزلاء | Guests Management" %}</h3>
+                <div>
+                    <a href="{% url 'guests:create' %}" class="btn btn-primary me-2">
+                        <i class="fas fa-plus me-2"></i>{% trans "إضافة نزيل جديد | Add New Guest" %}
+                    </a>
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-home me-2"></i>{% trans "لوحة التحكم | Dashboard" %}
+                    </a>
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">{% trans "البحث | Search" %}</label>
+                            <input type="text" name="search" class="form-control" placeholder="{% trans 'الاسم، الهاتف، رقم الهوية | Name, Phone, ID' %}" value="{{ request.GET.search }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">{% trans "الجنسية | Nationality" %}</label>
+                            <input type="text" name="nationality" class="form-control" placeholder="{% trans 'الجنسية | Nationality' %}" value="{{ request.GET.nationality }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">{% trans "نوع الهوية | ID Type" %}</label>
+                            <select name="id_type" class="form-select">
+                                <option value="">{% trans "الكل | All" %}</option>
+                                <option value="national_id" {% if request.GET.id_type == "national_id" %}selected{% endif %}>{% trans "هوية وطنية | National ID" %}</option>
+                                <option value="passport" {% if request.GET.id_type == "passport" %}selected{% endif %}>{% trans "جواز سفر | Passport" %}</option>
+                                <option value="residence" {% if request.GET.id_type == "residence" %}selected{% endif %}>{% trans "إقامة | Residence" %}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search me-2"></i>{% trans "بحث | Search" %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guests Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>{% trans "الاسم | Name" %}</th>
+                                    <th>{% trans "الهاتف | Phone" %}</th>
+                                    <th>{% trans "البريد | Email" %}</th>
+                                    <th>{% trans "رقم الهوية | ID Number" %}</th>
+                                    <th>{% trans "الجنسية | Nationality" %}</th>
+                                    <th>{% trans "الحجوزات | Reservations" %}</th>
+                                    <th>{% trans "التسجيل | Registered" %}</th>
+                                    <th>{% trans "الإجراءات | Actions" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for guest in guests %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>
+                                        <strong>{{ guest.name_ar }}</strong>
+                                        {% if guest.name_en %}
+                                        <br><small class="text-muted">{{ guest.name_en }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <i class="fas fa-phone me-1"></i>{{ guest.phone }}
+                                    </td>
+                                    <td>
+                                        {% if guest.email %}
+                                        <i class="fas fa-envelope me-1"></i>{{ guest.email }}
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ guest.get_id_type_display }}</span>
+                                        <br>{{ guest.id_number }}
+                                    </td>
+                                    <td>{{ guest.nationality|nationality_label }}</td>
+                                    <td>
+                                        <span class="badge bg-info">{{ guest.total_reservations }}</span>
+                                    </td>
+                                    <td>{{ guest.created_at|date:"Y-m-d" }}</td>
+                                    <td>
+                                        <a href="{% url 'guests:detail' guest.pk %}" class="btn btn-sm btn-info" title="عرض | View">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="9" class="text-center">
+                                        <div class="alert alert-info mb-0">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            {% trans "لا يوجد نزلاء | No guests found" %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row mt-4">
+        <div class="col-md-4 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3>{{ guests.count }}</h3>
+                    <p class="mb-0">{% trans "إجمالي النزلاء | Total Guests" %}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

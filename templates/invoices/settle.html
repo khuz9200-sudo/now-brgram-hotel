@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load i18n bilingual_tags %}
+
+{% block title %}{% trans "دفع فاتورة" %} - {{ invoice.invoice_number }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h3 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>{% trans "دفع فاتورة غير مدفوعة" %}</h3>
+                <div class="d-flex gap-2">
+                    <a href="{{ next_url }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="alert alert-info mb-3">
+                        {% trans "عند تأكيد الدفع سيتم ترحيل هذه الفاتورة لإيرادات اليوم" %}
+                        <strong>({{ today|date:"Y-m-d" }})</strong>.
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <div class="border rounded p-2">
+                                <div class="text-muted small">{% trans "رقم الفاتورة" %}</div>
+                                <div class="fw-bold">{{ invoice.invoice_number }}</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="border rounded p-2">
+                                <div class="text-muted small">{% trans "النزيل" %}</div>
+                                <div class="fw-bold">{% bilingual_attr invoice.reservation.guest "name" %}</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="border rounded p-2">
+                                <div class="text-muted small">{% trans "تاريخ الفاتورة الحالي" %}</div>
+                                <div class="fw-bold">{{ invoice.invoice_date|date:"Y-m-d" }}</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="border rounded p-2">
+                                <div class="text-muted small">{% trans "الإجمالي" %}</div>
+                                <div class="fw-bold">{{ invoice.total }} ر.ع | OMR</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" class="row g-2 align-items-end">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ next_url }}">
+
+                        <div class="col-12 col-md-6">
+                            <label class="form-label mb-1">{% trans "طريقة الدفع" %}</label>
+                            <select name="payment_method" class="form-select" required>
+                                <option value="" selected disabled>{% trans "اختر طريقة الدفع" %}</option>
+                                {% for value,label in payment_choices %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-check me-2"></i>{% trans "تأكيد الدفع" %}
+                            </button>
+                        </div>
+                    </form>
+
+                    <hr class="my-3">
+                    <div class="text-muted small">
+                        {% trans "ملاحظة: هذه العملية مسموحة لمدير النظام فقط." %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

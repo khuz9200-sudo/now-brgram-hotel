@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load i18n bilingual_tags %}
+
+{% block title %}{% trans "كشف النزلاء" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-user-check me-2"></i>{% trans "كشف النزلاء | Guests Statement" %}</h3>
+                <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-home me-2"></i>{% trans "لوحة التحكم | Dashboard" %}
+                </a>
+                <a href="{% url 'reports:index' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">{% trans "من تاريخ | Start Date" %}</label>
+                    <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">{% trans "إلى تاريخ | End Date" %}</label>
+                    <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">{% trans "الفندق | Hotel" %}</label>
+                    <select name="hotel" class="form-select">
+                        <option value="">{% trans "الكل | All" %}</option>
+                        <option value="hotel1" {% if selected_hotel_choice == 'hotel1' %}selected{% endif %}>{% trans "فندق 1 | Hotel 1" %}</option>
+                        <option value="hotel2" {% if selected_hotel_choice == 'hotel2' %}selected{% endif %}>{% trans "فندق 2 | Hotel 2" %}</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">{% trans "النزيل | Guest" %}</label>
+                    <select name="guest" class="form-select">
+                        <option value="">{% trans "جميع النزلاء | All Guests" %}</option>
+                        {% for g in guests %}
+                            <option value="{{ g.id }}" {% if selected_guest_id == g.id|stringformat:'s' %}selected{% endif %}>
+                                {% bilingual_attr g "name" %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter me-2"></i>{% trans "تصفية | Filter" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if selected_guest %}
+    <div class="card">
+        <div class="card-header">
+            <strong>{% trans "تفاصيل النزيل | Guest Details" %}</strong>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <strong>{% trans "النزيل" %}:</strong> {% bilingual_attr selected_guest "name" %}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm">
+	                    <thead class="table-light">
+	                        <tr>
+	                            <th>{% trans "رقم الفاتورة | Invoice" %}</th>
+	                            <th>{% trans "التاريخ | Date" %}</th>
+	                            <th>{% trans "الإجمالي | Total" %}</th>
+	                        </tr>
+	                    </thead>
+                    <tbody>
+                        {% for inv in guest_invoices %}
+	                        <tr class="{% if inv.payment_method == 'unpaid' %}unpaid-row{% endif %}">
+	                            <td>
+	                                {{ inv.invoice_number }}
+	                                {% if inv.payment_method == 'unpaid' %}
+	                                    <span class="badge unpaid-badge ms-2">{% trans "غير مدفوع" %}</span>
+	                                {% endif %}
+	                            </td>
+                            <td>{{ inv.invoice_date|date:'Y-m-d' }}</td>
+                            <td><strong>{{ inv.total|floatformat:2 }} ر.ع | OMR</strong></td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">{% trans "لا توجد فواتير" %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-header">
+            <strong>{% trans "إجمالي كل نزيل | Totals per Guest" %}</strong>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th>{% trans "النزيل | Guest" %}</th>
+                            <th>{% trans "الإجمالي | Total" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in guest_totals %}
+                        <tr>
+                            <td>{{ row.reservation__guest__name_ar }}{% if row.reservation__guest__name_en %} / {{ row.reservation__guest__name_en }}{% endif %}</td>
+                            <td><strong>{{ row.total|floatformat:2 }} ر.ع | OMR</strong></td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="2" class="text-center text-muted">{% trans "لا توجد بيانات" %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

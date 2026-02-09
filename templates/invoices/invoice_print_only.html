@@ -1,0 +1,556 @@
+{% load i18n bilingual_tags %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <style>
+        html, body {
+            direction: rtl !important;
+        }
+    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% trans "فاتورة" %} {{ invoice.invoice_number }}</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 10mm 10mm 10mm 10mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #fff;
+            direction: rtl;
+        }
+
+        .invoice-container {
+            width: 100%;
+            margin: 0;
+            padding: 8mm;
+            background: #fff;
+            page-break-inside: avoid;
+        }
+
+        p { margin: 0; }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 4px;
+        }
+
+        .col-6 {
+            flex: 0 0 calc(50% - 4px);
+            max-width: calc(50% - 4px);
+        }
+
+        .text-end { text-align: end; }
+        .text-center { text-align: center; }
+
+        .totals-box {
+            max-width: 90mm;
+            margin-inline-start: auto;
+        }
+
+        .header-section {
+            border-bottom: 1px solid #000;
+            padding-bottom: 4px;
+            margin: 8mm 0 6px;
+        }
+
+        .company-name-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            width: 100%;
+            white-space: nowrap;
+        }
+
+        .company-name-row .company-name {
+            font-size: 34px;
+            justify-self: end;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .company-name-row .company-name-en {
+            font-size: 34px;
+            justify-self: start;
+            text-align: left;
+            white-space: nowrap;
+            direction: ltr;
+        }
+
+        .company-logo {
+            height: 30px;
+            width: auto;
+            display: inline-block;
+            vertical-align: baseline;
+            margin-inline-start: 10px;
+        }
+
+        .invoice-title {
+            background: transparent;
+            color: #000;
+            font-weight: 800;
+            text-align: center;
+            border: 1px solid #000;
+            padding: 4px 0;
+            margin-bottom: 6px;
+        }
+
+        body.hotel-hotel2 .invoice-title {
+            background: #1e3a8a;
+            color: #fff;
+            border-radius: 6px;
+            border-color: #1e3a8a;
+        }
+
+        body.hotel-hotel2 .header-section {
+            border-bottom: 2px solid #1e3a8a;
+        }
+
+        body.hotel-hotel2 .items-table th {
+            background: #e6eeff;
+            color: #1e3a8a;
+        }
+
+        body.hotel-hotel2 .grand-total {
+            border: 1px solid #1e3a8a;
+        }
+
+        .info-table {
+            width: 100%;
+            margin-bottom: 10px;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .info-table td {
+            padding: 2px 3px;
+            border: 1px solid #ddd;
+            vertical-align: top;
+            word-break: break-word;
+            font-size: 13px;
+        }
+
+        .info-label {
+            background: transparent;
+            font-weight: 700;
+            width: 26%;
+            white-space: nowrap;
+        }
+
+        .info-value {
+            font-size: 13px;
+            line-height: 1.2;
+            word-break: break-word;
+            padding-inline-start: 8px;
+            font-weight: 700;
+        }
+
+        .payment-value {
+            display: inline-block;
+            margin-inline-start: 8px;
+            white-space: nowrap;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 14px;
+            table-layout: auto;
+        }
+
+        .items-table th {
+            background: transparent;
+            color: #000;
+            padding: 2px;
+            text-align: center;
+            border: 1px solid #000;
+            white-space: normal;
+            line-height: 1.1;
+            word-break: break-word;
+        }
+
+        .items-table td {
+            padding: 2px;
+            border: 1px solid #ddd;
+            text-align: center;
+            white-space: normal;
+            word-break: break-word;
+            font-size: 13px;
+        }
+
+        .items-table .desc {
+            text-align: right;
+            padding-right: 6px;
+        }
+
+        .total-section {
+            margin-top: 6px;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 1px 0;
+            font-size: 16.5px;
+        }
+
+        .total-row + .total-row {
+            margin-top: 0;
+        }
+
+        .grand-total {
+            background: transparent;
+            color: #000;
+            padding: 5px;
+            font-size: 16.8px;
+            font-weight: 800;
+            margin-top: 4px;
+        }
+
+        .footer-section {
+            margin-top: 4mm;
+            padding-top: 2px;
+            text-align: center;
+            font-size: 16px;
+            color: #000;
+        }
+
+        .id-images {
+            display: flex;
+            gap: 3mm;
+            margin: 0 0 2mm 0;
+            width: 100%;
+            line-height: 0;
+        }
+
+        .id-image-block {
+            flex: 0 0 calc(50% - 1.5mm);
+            width: calc(50% - 1.5mm);
+        }
+
+        .id-image {
+            width: 100%;
+            height: 47.5mm;
+            max-height: none;
+            object-fit: contain;
+            border: 0;
+            display: block;
+            /* تقليل استهلاك الحبر - تحويل إلى رمادي وتقليل السطوع */
+            filter: grayscale(100%) brightness(0.95) contrast(0.9);
+        }
+
+        .no-print {
+            display: block;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: flex-start;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: 1px solid #ccc;
+            background-color: #f8f9fa;
+            color: #333;
+            text-decoration: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+        .btn:hover {
+            background-color: #e9ecef;
+        }
+
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            html, body {
+                width: auto !important;
+                height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                box-sizing: border-box;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                page-break-after: avoid !important;
+                page-break-before: avoid !important;
+                page-break-inside: avoid !important;
+            }
+            .invoice-container {
+                width: 194mm !important;
+                max-width: 194mm !important;
+                margin: 0 auto !important;
+                padding: 0 !important;
+                background: #fff !important;
+                box-sizing: border-box;
+                page-break-after: avoid !important;
+                page-break-before: avoid !important;
+                page-break-inside: avoid !important;
+            }
+            .header-section,
+            .invoice-title,
+            .total-section,
+            .footer-section {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+                page-break-after: avoid !important;
+                page-break-before: avoid !important;
+            }
+            .header-section img,
+            .company-logo { max-height: 70px !important; }
+            .id-image { height: 47.5mm !important; }
+        }
+    </style>
+</head>
+<body class="hotel-{{ invoice.hotel_choice|default:'hotel1' }}">
+    <!-- First Copy -->
+    <div class="invoice-container">
+        <!-- Header -->
+        <div class="header-section">
+            <div class="row">
+                <div class="col-6">
+                    <div class="company-name-row">
+                        <span class="company-name">{{ system_settings.company_name_ar }}</span>
+                        <img class="company-logo" src="https://svgsilh.com/svg/41154.svg" alt="Hotel logo">
+                        <span class="company-name-en">{{ system_settings.company_name_en }}</span>
+                    </div>
+                    {% if system_settings.address %}
+                        <div style="margin-top: 4px;">
+                        <strong>العنوان | Address:</strong> {{ system_settings.address }}
+                    </div>
+                    {% endif %}
+                    {% if system_settings.phone %}
+                    <div><strong>الهاتف | Phone:</strong> {{ system_settings.phone }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-6 text-end">
+                    {% if system_settings.logo %}
+                        <img src="{{ system_settings.logo.url }}" alt="Logo" style="max-height: 70px;">
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Invoice Title -->
+        <div class="invoice-title">
+            فاتورة | INVOICE
+        </div>
+        
+        <!-- Invoice Info -->
+        <table class="info-table">
+            <tr>
+                <td class="info-label">رقم الفاتورة | Invoice Number</td>
+                <td class="info-value"><strong>{{ invoice.invoice_number }}</strong></td>
+                <td class="info-label">التاريخ | Date</td>
+                <td class="info-value"><strong>{{ invoice.invoice_date|date:"Y-m-d" }}</strong></td>
+            </tr>
+            <tr>
+                <td class="info-label">اسم النزيل | Guest Name</td>
+                <td colspan="3" class="info-value"><strong>{% with guest=invoice.reservation.guest %}{% bilingual_attr guest "name" %}{% if guest.tribe %} {{ guest.tribe }}{% endif %}{% endwith %}</strong></td>
+            </tr>
+            <tr>
+                <td class="info-label">رقم الهاتف | Phone Number</td>
+                <td class="info-value">{{ invoice.reservation.guest.phone|default:"-" }}</td>
+                <td class="info-label">رقم الهوية | ID Number</td>
+                <td class="info-value">{{ invoice.reservation.guest.id_number }}</td>
+            </tr>
+            <tr>
+                <td class="info-label">تاريخ الإصدار | Issue Date</td>
+                <td class="info-value">{{ invoice.reservation.guest.id_issue_date|date:"Y-m-d"|default:"-" }}</td>
+                <td class="info-label">تاريخ الانتهاء | Expiry Date</td>
+                <td class="info-value">{{ invoice.reservation.guest.id_expiry_date|date:"Y-m-d"|default:"-" }}</td>
+            </tr>
+            <tr>
+                <td class="info-label">رقم الغرفة | Room Number</td>
+                <td class="info-value">{{ invoice.reservation.room.room_number }}</td>
+                <td class="info-label">الجنسية | Nationality</td>
+                <td class="info-value">{{ invoice.reservation.guest.nationality|default:"-" }}</td>
+            </tr>
+            <tr>
+                <td class="info-label">تاريخ الدخول | Check-in Date</td>
+                <td class="info-value">{{ invoice.reservation.check_in|date:"Y-m-d H:i" }}</td>
+                 <td class="info-label">تاريخ الخروج | Check-out Date</td>
+                 <td class="info-value">{% if invoice.reservation.actual_check_out %}{{ invoice.reservation.actual_check_out|date:"Y-m-d H:i" }}{% else %}{{ invoice.reservation.check_out|date:"Y-m-d" }}{% endif %}</td>
+            </tr>
+            <tr>
+                <td class="info-label">طريقة الدفع | Payment Method</td>
+                <td colspan="3" class="info-value">
+                    <strong class="payment-value">{{ invoice.reservation.get_payment_method_display }}</strong>
+                </td>
+            </tr>
+        </table>
+
+        <!-- Items Table -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th style="width: 10%;">#</th>
+                    <th style="width: 50%;">الوصف<br>Description</th>
+                    <th style="width: 10%;">الكمية<br>Quantity</th>
+                    <th style="width: 15%;">السعر<br>Unit Price</th>
+                    <th style="width: 15%;">المجموع<br>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in invoice.items.all %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                        <td class="desc">
+                            {% if item.description_ar and "إقامة" in item.description_ar %}
+                                {{ invoice.reservation.room.room_number }}
+                            {% elif item.description_en and "Accommodation" in item.description_en %}
+                                {{ invoice.reservation.room.room_number }}
+                            {% elif invoice.language == 'en' %}
+                                {{ item.description_en|default:item.description_ar }}
+                            {% else %}
+                                {{ item.description_ar }}
+                            {% endif %}
+                        </td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.unit_price }} ر.ع</td>
+                    <td>{{ item.total }} ر.ع</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+            <!-- Totals -->
+            <div class="total-section">
+                <div class="totals-box">
+                    {% if invoice.tax_amount > 0 %}
+                    <div class="total-row">
+                        <span>الضريبة | Tax Amount</span>
+                        <span><strong>{{ invoice.tax_amount }} ر.ع</strong></span>
+                    </div>
+                    {% endif %}
+                    {% if invoice.discount > 0 %}
+                    <div class="total-row">
+                        <span>الخصم | Discount</span>
+                        <span><strong>{{ invoice.discount }} ر.ع</strong></span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        <!-- ID Images Section -->
+        {% if invoice.reservation.id_image_front or invoice.reservation.id_image_back %}
+        <div class="id-images">
+            {% if invoice.reservation.id_image_front %}
+            <div class="id-image-block">
+                <img src="{{ invoice.reservation.id_image_front }}" alt="ID Front" class="id-image" />
+            </div>
+            {% endif %}
+            {% if invoice.reservation.guest.id_type != 'passport' and invoice.reservation.id_image_back %}
+            <div class="id-image-block">
+                <img src="{{ invoice.reservation.id_image_back }}" alt="ID Back" class="id-image" />
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+		    <script>
+		        (function () {
+		            var PAGE_MARGIN_MM = 4; // must match @page margin above
+		            // Reserve a bit of extra space to account for browser headers/footers and rounding.
+		            // This is intentionally conservative to avoid accidental second/third pages.
+		            var RESERVED_W_MM = 0;
+		            var RESERVED_H_MM = 14;
+
+		            function mmToPxDynamic(mm) {
+		                // Use a real DOM measurement to avoid px/mm rounding differences between browsers.
+		                var probe = document.createElement('div');
+		                probe.style.width = mm + 'mm';
+		                probe.style.position = 'absolute';
+		                probe.style.visibility = 'hidden';
+		                probe.style.pointerEvents = 'none';
+		                probe.style.top = '-1000px';
+		                document.body.appendChild(probe);
+		                var px = probe.getBoundingClientRect().width;
+		                probe.remove();
+		                return px || (mm * 96) / 25.4;
+		            }
+
+                    window.addEventListener('load', function () {
+                        // Auto-trigger print preview when page loads
+                        setTimeout(function () {
+                            window.print();
+                        }, 500);
+                    });
+
+                window.addEventListener('afterprint', function () {
+                    var params = new URLSearchParams(window.location.search);
+                    var returnUrl = params.get('next') || "{% url 'core:dashboard' %}";
+
+                    setTimeout(function () {
+                        try {
+                            window.close();
+                        } catch (e) {}
+                        setTimeout(function () {
+                            if (!window.closed) {
+                                window.location.href = returnUrl;
+                            }
+                        }, 200);
+                    }, 250);
+                });
+	        })();
+	    </script>
+
+    <!-- Apply Print Settings -->
+    <script>
+    (function() {
+        // Get print settings from server
+        const printSettings = {
+            margin_top: '{{ system_settings.print_settings.margin_top|default:"10" }}',
+            margin_bottom: '{{ system_settings.print_settings.margin_bottom|default:"10" }}',
+            margin_left: '{{ system_settings.print_settings.margin_left|default:"10" }}',
+            margin_right: '{{ system_settings.print_settings.margin_right|default:"10" }}',
+            page_size: '{{ system_settings.print_settings.page_size|default:"A4" }}',
+            orientation: '{{ system_settings.print_settings.orientation|default:"portrait" }}'
+        };
+
+        // Create dynamic style for print settings
+        const style = document.createElement('style');
+        style.textContent = `
+            @page {
+                size: ${printSettings.page_size} ${printSettings.orientation};
+                margin: ${printSettings.margin_top}mm ${printSettings.margin_right}mm ${printSettings.margin_bottom}mm ${printSettings.margin_left}mm;
+            }
+        `;
+        document.head.appendChild(style);
+    })();
+    </script>
+</body>
+</html>
+

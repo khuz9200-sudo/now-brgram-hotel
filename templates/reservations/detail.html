@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+{% load i18n bilingual_tags %}
+
+{% block title %}{% trans "تفاصيل الحجز" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-calendar-check me-2"></i>{% trans "تفاصيل الحجز | Reservation Details" %}</h3>
+                <div>
+                    {% if user.is_superuser %}
+                    <a href="{% url 'reservations:edit' reservation.pk %}" class="btn btn-warning me-2">
+                        <i class="fas fa-edit me-2"></i>{% trans "تعديل | Edit" %}
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-home me-2"></i>{% trans "لوحة التحكم | Dashboard" %}
+                    </a>
+                    <a href="{% url 'reservations:list' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Guest Information -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0"><i class="fas fa-user me-2"></i>{% trans "معلومات النزيل | Guest Information" %}</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="40%">{% trans "الاسم | Name" %}:</th>
+                            <td>{% bilingual_attr reservation.guest "name" %}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "الهاتف | Phone" %}:</th>
+                            <td><i class="fas fa-phone me-2"></i>{{ reservation.guest.phone }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "رقم الهوية | ID Number" %}:</th>
+                            <td>{{ reservation.guest.id_number }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "الجنسية | Nationality" %}:</th>
+                            <td>{{ reservation.guest.nationality|nationality_label }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Room Information -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-door-open me-2"></i>{% trans "معلومات الغرفة | Room Information" %}</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="40%">{% trans "رقم الغرفة | Room Number" %}:</th>
+                            <td><span class="badge bg-info fs-6">{{ reservation.room.room_number }}</span></td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "المبنى | Building" %}:</th>
+                            <td>{% bilingual_attr reservation.room.building "name" %}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "نوع الغرفة | Room Type" %}:</th>
+                            <td>{{ reservation.room.get_room_type_display }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "الطابق | Floor" %}:</th>
+                            <td>{{ reservation.room.floor }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Reservation Details -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0"><i class="fas fa-calendar me-2"></i>{% trans "تفاصيل الحجز | Reservation Details" %}</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="40%">{% trans "تاريخ الدخول | Check-in Date" %}:</th>
+                            <td>{{ reservation.check_in|date:"Y-m-d" }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "تاريخ الخروج | Check-out Date" %}:</th>
+                            <td>{{ reservation.check_out|date:"Y-m-d" }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "المدة | Duration" %}:</th>
+                            <td><span class="badge bg-secondary">{{ reservation.duration_days }} {% trans "يوم | Day" %}</span></td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "تاريخ الإنشاء | Created Date" %}:</th>
+                            <td>{{ reservation.created_at|date:"Y-m-d H:i" }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "أنشئ بواسطة | Created By" %}:</th>
+                            <td>{{ reservation.created_by.get_full_name|default:reservation.created_by.username }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Information -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-warning">
+                    <h6 class="mb-0"><i class="fas fa-money-bill me-2"></i>{% trans "معلومات الدفع | Payment Information" %}</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="40%">{% trans "سعر الليلة | Price per Night" %}:</th>
+                            <td>{{ reservation.price_per_day }} ر.ع | OMR</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "المجموع الفرعي | Subtotal" %}:</th>
+                            <td>{{ reservation.subtotal }} ر.ع | OMR</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "الضريبة | Tax" %}:</th>
+                            <td>{{ reservation.tax_amount }} ر.ع | OMR</td>
+                        </tr>
+                        <tr>
+                            <th><strong>{% trans "الإجمالي | Total" %}:</strong></th>
+                            <td><strong class="text-primary fs-6">{{ reservation.total_amount }} ر.ع | OMR</strong></td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "طريقة الدفع | Payment Method" %}:</th>
+                            <td>
+                                <span class="badge bg-info fs-6">
+                                    {{ reservation.get_payment_method_display }}
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if reservation.notes %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h6 class="mb-0"><i class="fas fa-sticky-note me-2"></i>{% trans "ملاحظات | Notes" %}</h6>
+                </div>
+                <div class="card-body">
+                    {{ reservation.notes }}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if edit_logs %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-history me-2"></i>{% trans "سجل التعديل" %}</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "التاريخ" %}</th>
+                                    <th>{% trans "المستخدم" %}</th>
+                                    <th>{% trans "ملاحظة" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in edit_logs %}
+                                <tr>
+                                    <td>{{ log.edited_at|date:"Y-m-d H:i" }}</td>
+                                    <td>{{ log.edited_by|default:"-" }}</td>
+                                    <td>{{ log.note|default:"-" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Invoice Information -->
+    {% if reservation.invoices.exists %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0"><i class="fas fa-file-invoice me-2"></i>{% trans "معلومات الفاتورة" %} | Invoice Information</h6>
+                </div>
+                <div class="card-body">
+                    {% with invoice=reservation.invoices.first %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">{% trans "رقم الفاتورة | Invoice Number" %}:</th>
+                                    <td><span class="badge bg-primary fs-6">{{ invoice.invoice_number }}</span></td>
+                                </tr>
+                                <tr>
+                                    <th>{% trans "تاريخ الإصدار | Issue Date" %}:</th>
+                                    <td>{{ invoice.invoice_date|date:"Y-m-d" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>{% trans "طريقة الدفع | Payment Method" %}:</th>
+                                    <td>
+                                        <span class="badge bg-info fs-6">
+                                            {{ invoice.reservation.get_payment_method_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">{% trans "المجموع الفرعي | Subtotal" %}:</th>
+                                    <td>{{ invoice.subtotal|floatformat:2 }} ر.ع | OMR</td>
+                                </tr>
+                                <tr>
+                                    <th>{% trans "الضريبة | Tax" %}:</th>
+                                    <td>{{ invoice.tax_amount|floatformat:2 }} ر.ع | OMR</td>
+                                </tr>
+                                <tr>
+                                    <th><strong>{% trans "الإجمالي | Total" %}:</strong></th>
+                                    <td><strong class="text-success fs-6">{{ invoice.total|floatformat:2 }} ر.ع | OMR</strong></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div class="d-flex gap-2">
+                                    <a href="{% url 'invoices:auto_print' invoice.pk %}?next={% url 'reservations:detail' reservation.pk %}" class="btn btn-success">
+                                    <i class="fas fa-print me-2"></i>{% trans "طباعة الفاتورة" %} | Print Invoice
+                                </a>
+                                <a href="{% url 'invoices:detail' invoice.pk %}" class="btn btn-info">
+                                    <i class="fas fa-eye me-2"></i>{% trans "عرض الفاتورة" %} | View Invoice
+                                </a>
+                                <a href="{% url 'invoices:pdf' invoice.pk %}" class="btn btn-danger" target="_blank">
+                                    <i class="fas fa-file-pdf me-2"></i>{% trans "تحميل PDF" %} | Download PDF
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

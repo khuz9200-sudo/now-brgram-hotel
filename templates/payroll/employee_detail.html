@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "تفاصيل الموظف | Employee Details" %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1>{% trans "تفاصيل الموظف | Employee Details" %}</h1>
+                <a href="{% url 'payroll:employee_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>{% trans "العودة | Back" %}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">{% trans "معلومات الموظف | Employee Information" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label class="form-label">{% trans "الاسم | Name" %}</label>
+                            <p class="form-control-plaintext">{{ employee.user.get_full_name }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label class="form-label">{% trans "البريد الإلكتروني | Email" %}</label>
+                            <p class="form-control-plaintext">{{ employee.user.email }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label class="form-label">{% trans "المنصب | Position" %}</label>
+                            <p class="form-control-plaintext">{{ employee.position }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label class="form-label">{% trans "تاريخ التوظيف | Hire Date" %}</label>
+                            <p class="form-control-plaintext">{{ employee.hire_date|date:"Y-m-d" }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label class="form-label">{% trans "الحالة | Status" %}</label>
+                            <p class="form-control-plaintext">
+                                {% if employee.is_active %}
+                                    <span class="badge bg-success">{% trans "نشط | Active" %}</span>
+                                {% else %}
+                                    <span class="badge bg-danger">{% trans "غير نشط | Inactive" %}</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">{% trans "معلومات الراتب والبنك | Salary & Bank Information" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label class="form-label">{% trans "الراتب الأساسي | Base Salary" %}</label>
+                            <p class="form-control-plaintext"><strong>{{ employee.base_salary|floatformat:2 }}</strong></p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label class="form-label">{% trans "رقم الحساب البنكي | Bank Account Number" %}</label>
+                            <p class="form-control-plaintext"><code>{{ employee.bank_account_number }}</code></p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label class="form-label">{% trans "اسم البنك | Bank Name" %}</label>
+                            <p class="form-control-plaintext">{{ employee.bank_name|default:"-" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Salaries Table -->
+    {% if salaries %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{% trans "سجل الرواتب | Salary History" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "الشهر | Month" %}</th>
+                                    <th>{% trans "المبلغ الأساسي | Base Amount" %}</th>
+                                    <th>{% trans "المكافأة | Bonus" %}</th>
+                                    <th>{% trans "الخصومات | Deductions" %}</th>
+                                    <th>{% trans "الراتب الصافي | Net Salary" %}</th>
+                                    <th>{% trans "الحالة | Status" %}</th>
+                                    <th>{% trans "الإجراءات | Actions" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for salary in salaries %}
+                                <tr>
+                                    <td>{{ salary.month|date:"Y-m" }}</td>
+                                    <td>{{ salary.base_amount|floatformat:2 }}</td>
+                                    <td>{{ salary.bonus|floatformat:2 }}</td>
+                                    <td>{{ salary.total_deductions|floatformat:2 }}</td>
+                                    <td><strong>{{ salary.net_salary|floatformat:2 }}</strong></td>
+                                    <td>
+                                        {% if salary.is_paid %}
+                                            <span class="badge bg-success">{% trans "مدفوع | Paid" %}</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">{% trans "معلق | Pending" %}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'payroll:salary_detail' salary.pk %}" class="btn btn-sm btn-info">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

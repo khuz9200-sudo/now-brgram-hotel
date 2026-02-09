@@ -1,0 +1,588 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{{ title }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-user-plus text-primary me-2"></i>
+                        {{ title }}
+                    </h2>
+                </div>
+                <div>
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-home me-2"></i>
+                        {% trans "لوحة التحكم | Dashboard" %}
+                    </a>
+                    <a href="{% url 'guests:list' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>
+                        {% trans "العودة | Back" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>
+                        {% trans "بيانات النزيل | Guest Information" %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <!-- Personal Information -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <p class="text-primary fw-bold mb-3">
+                                    <i class="fas fa-user me-2"></i>
+                                    {% trans "المعلومات الشخصية | Personal Information" %}
+                                </p>
+                            </div>
+                            
+                            <div class="col-md-9 mb-3 position-relative">
+                                <label class="form-label">{{ form.name_ar.label }} <span class="text-danger">*</span></label>
+                                <input type="text"
+                                    name="name_ar"
+                                    id="id_guest_name_ar"
+                                    class="form-control"
+                                    autocomplete="off"
+                                    required
+                                    value="{{ form.name_ar.value|default:'' }}">
+                                <div id="guest_results" class="list-group position-absolute w-100" style="z-index:1050; display:none; max-height:220px; overflow:auto;"></div>
+                                {% if form.name_ar.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.name_ar.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-3 mb-3 position-relative">
+                                <label class="form-label">{{ form.phone.label }} <span class="text-danger">*</span></label>
+                                <input type="text"
+                                    name="phone"
+                                    id="id_guest_phone"
+                                    class="form-control"
+                                    value="{{ form.phone.value|default:'' }}">
+                                <div id="phone-suggestions" class="autocomplete-suggestions"></div>
+                                {% if form.phone.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.phone.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                        <div class="row">
+
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.tribe.label }}</label>
+                                {{ form.tribe }}
+                                {% if form.tribe.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.tribe.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.gender.label }}</label>
+                                {{ form.gender }}
+                                {% if form.gender.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.gender.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.nationality.label }}</label>
+                                {{ form.nationality }}
+                                {% if form.nationality.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.nationality.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Identification -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <p class="text-primary fw-bold mb-0">
+                                        <i class="fas fa-id-card me-2"></i>
+                                        {% trans "بيانات الهوية | Identification" %}
+                                    </p>
+                                    <button type="button" class="btn btn-sm btn-info" id="id_scanner_btn" data-bs-toggle="modal" data-bs-target="#idScannerModal">
+                                        <i class="fas fa-camera me-2"></i>{% trans "ماسح الهوية | ID Scanner" %}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.id_type.label }} <span class="text-danger">*</span></label>
+                                {{ form.id_type }}
+                                {% if form.id_type.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.id_type.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.id_number.label }} <span class="text-danger">*</span></label>
+                                <input type="text"
+                                    name="id_number"
+                                    id="id_guest_id_number"
+                                    class="form-control"
+                                    required
+                                    value="{{ form.id_number.value|default:'' }}">
+                                {% if form.id_number.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.id_number.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.date_of_birth.label }}</label>
+                                {{ form.date_of_birth }}
+                                {% if form.date_of_birth.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.date_of_birth.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Scanner Results Display -->
+                            <div class="col-12 mb-3" id="scanner_results_container" style="display: none;">
+                                <div class="alert alert-info">
+                                    <h6 class="alert-heading">{% trans "بيانات الماسح | Scanner Data" %}</h6>
+                                    <div id="scanner_results_content"></div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.id_issue_date.label }}</label>
+                                {{ form.id_issue_date }}
+                                {% if form.id_issue_date.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.id_issue_date.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.id_expiry_date.label }}</label>
+                                {{ form.id_expiry_date }}
+                                {% if form.id_expiry_date.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.id_expiry_date.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Additional Information -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <p class="text-primary fw-bold mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    {% trans "معلومات إضافية | Additional Information" %}
+                                </p>
+                            </div>
+
+                            <div class="col-12 mb-3">
+                                <label class="form-label">{{ form.address.label }}</label>
+                                {{ form.address }}
+                                {% if form.address.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.address.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-12 mb-3">
+                                <label class="form-label">{{ form.notes.label }}</label>
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.notes.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a href="{% url 'guests:list' %}" class="btn btn-secondary">
+                                        <i class="fas fa-times me-2"></i>
+                                        {% trans "إلغاء | Cancel" %}
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>
+                                        {% trans "حفظ | Save" %}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ID Scanner Modal -->
+<div class="modal fade" id="idScannerModal" tabindex="-1" aria-labelledby="idScannerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="idScannerModalLabel">
+                    <i class="fas fa-camera me-2"></i>{% trans "ماسح الهوية | ID Scanner" %}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="scanner_container">
+                    <video id="scanner_video" style="width: 100%; max-height: 400px; border: 2px solid #ddd; border-radius: 5px;"></video>
+                </div>
+                <div id="scanner_status" class="mt-3 text-center">
+                    <p class="text-muted">{% trans "جاري تحميل الماسح... | Loading scanner..." %}</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    {% trans "إغلاق | Close" %}
+                </button>
+                <button type="button" class="btn btn-primary" id="scanner_capture_btn" style="display: none;">
+                    <i class="fas fa-camera me-2"></i>{% trans "التقاط | Capture" %}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-label {
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+
+    .text-danger {
+        font-weight: bold;
+    }
+
+    .card {
+        border: none;
+        border-radius: 10px;
+    }
+
+    .gap-2 {
+        gap: 0.5rem !important;
+    }
+
+    /* ID Scanner Styles */
+    #scanner_video {
+        object-fit: cover;
+        background-color: #000;
+    }
+
+    #scanner_container {
+        position: relative;
+        background-color: #f8f9fa;
+        border-radius: 5px;
+        padding: 10px;
+    }
+
+    #scanner_results_container {
+        margin-top: 15px;
+    }
+
+    #scanner_results_container .alert {
+        margin-bottom: 0;
+    }
+
+    #scanner_results_container table td {
+        padding: 0.5rem 0;
+    }
+
+    #scanner_results_container table td:first-child {
+        width: 40%;
+        color: #666;
+    }
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const idNumberInput = document.getElementById('id_guest_id_number');
+    const nameInput = document.getElementById('id_guest_name_ar');
+    const phoneInput = document.getElementById('id_guest_phone');
+    const idTypeSelect = document.querySelector('select[name="id_type"]');
+    const nationalitySelect = document.querySelector('select[name="nationality"]');
+
+    function debounce(fn, delay) {
+        let timer = null;
+        return function(...args) {
+            clearTimeout(timer);
+            timer = setTimeout(() => fn.apply(this, args), delay);
+        };
+    }
+
+    const guestResultsDiv = document.getElementById('guest_results');
+    function renderGuestResults(results) {
+        if (!guestResultsDiv) return;
+        if (!Array.isArray(results) || results.length === 0) {
+            guestResultsDiv.style.display = 'none';
+            guestResultsDiv.innerHTML = '';
+            return;
+        }
+
+        guestResultsDiv.innerHTML = results.map(g => {
+            const displayName = (g.name_en && g.name_en.trim()) ? `${g.name_en} / ${g.name_ar}` : g.name_ar;
+            const json = JSON.stringify(g).replace(/'/g, "&#39;");
+            return `<button type="button" class="list-group-item list-group-item-action" data-guest='${json}'>${displayName} - ${g.id_number || ''} - ${g.phone || ''}</button>`;
+        }).join('');
+
+        guestResultsDiv.querySelectorAll('button[data-guest]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                try {
+                    const g = JSON.parse(this.getAttribute('data-guest').replace(/&#39;/g, "'"));
+                    fillGuest(g);
+                } catch (e) {
+                    console.error('parse guest err', e);
+                }
+            });
+        });
+
+        guestResultsDiv.style.display = 'block';
+    }
+
+    function hideGuestResults() {
+        if (guestResultsDiv) {
+            guestResultsDiv.style.display = 'none';
+            guestResultsDiv.innerHTML = '';
+        }
+    }
+
+    function fillGuest(guest) {
+        if (nameInput) nameInput.value = guest.name_ar || guest.name_en || '';
+        if (phoneInput) phoneInput.value = guest.phone || '';
+        if (idNumberInput) idNumberInput.value = guest.id_number || '';
+        if (idTypeSelect) idTypeSelect.value = guest.id_type || 'national_id';
+        if (nationalitySelect) nationalitySelect.value = guest.nationality || '';
+        hideGuestResults();
+    }
+
+    document.addEventListener('click', function(e) {
+        if (!guestResultsDiv) return;
+        if (!guestResultsDiv.contains(e.target) && e.target !== nameInput) {
+            hideGuestResults();
+        }
+    });
+
+    if (idNumberInput) {
+        const searchByIdInput = debounce(function() {
+            const idNumber = this.value.trim();
+            if (!idNumber) { hideGuestResults(); return; }
+            fetch(`/guests/api/search/?id_number=${encodeURIComponent(idNumber)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.found && Array.isArray(data.results) && data.results.length > 0) {
+                        if (data.results.length === 1) {
+                            fillGuest(data.results[0]);
+                        } else {
+                            renderGuestResults(data.results);
+                        }
+                    } else {
+                        hideGuestResults();
+                    }
+                })
+                .catch(error => console.log('Guest not found or error:', error));
+        }, 400);
+
+        idNumberInput.addEventListener('input', searchByIdInput);
+        idNumberInput.addEventListener('blur', function() {
+            const idNumber = this.value.trim();
+            if (!idNumber) { hideGuestResults(); return; }
+            fetch(`/guests/api/search/?id_number=${encodeURIComponent(idNumber)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.found && Array.isArray(data.results) && data.results.length > 0) {
+                        if (data.results.length === 1) fillGuest(data.results[0]); else renderGuestResults(data.results);
+                    }
+                })
+                .catch(error => console.log('Guest not found or error:', error));
+        });
+    }
+
+    if (phoneInput) {
+        const searchByPhoneInput = debounce(function() {
+            const phone = this.value.trim();
+            if (!phone) { hideGuestResults(); return; }
+            fetch(`/guests/api/search/?phone=${encodeURIComponent(phone)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.found && Array.isArray(data.results) && data.results.length > 0) {
+                        renderGuestResults(data.results);
+                    } else {
+                        hideGuestResults();
+                    }
+                })
+                .catch(error => console.log('Guest not found or error:', error));
+        }, 400);
+
+        phoneInput.addEventListener('input', searchByPhoneInput);
+        phoneInput.addEventListener('blur', function() {
+            const phone = this.value.trim();
+            if (!phone) { hideGuestResults(); return; }
+            fetch(`/guests/api/search/?phone=${encodeURIComponent(phone)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.found && Array.isArray(data.results) && data.results.length > 0) {
+                        renderGuestResults(data.results);
+                    }
+                })
+                .catch(error => console.log('Guest not found or error:', error));
+        });
+    }
+
+    if (nameInput) {
+        const searchByName = debounce(function() {
+            const q = this.value.trim();
+            if (q.length < 1) return;
+
+            fetch(`/guests/api/search/?name=${encodeURIComponent(q)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.found && Array.isArray(data.results) && data.results.length > 0) {
+                        renderGuestResults(data.results);
+                    } else {
+                        hideGuestResults();
+                    }
+                })
+                .catch(err => console.log('Name search error', err));
+        }, 400);
+
+        nameInput.addEventListener('input', searchByName);
+        nameInput.addEventListener('blur', function() { searchByName.call(this); });
+    }
+
+    // ID Scanner functionality
+    const idScannerModal = document.getElementById('idScannerModal');
+    const scannerVideo = document.getElementById('scanner_video');
+    const scannerStatus = document.getElementById('scanner_status');
+    const scannerCaptureBtn = document.getElementById('scanner_capture_btn');
+    const scannerResultsContainer = document.getElementById('scanner_results_container');
+    const scannerResultsContent = document.getElementById('scanner_results_content');
+
+    if (idScannerModal) {
+        idScannerModal.addEventListener('show.bs.modal', function() {
+            initializeScanner();
+        });
+
+        idScannerModal.addEventListener('hide.bs.modal', function() {
+            stopScanner();
+        });
+    }
+
+    function initializeScanner() {
+        // Check if browser supports getUserMedia
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            scannerStatus.innerHTML = '<div class="alert alert-danger">{% trans "المتصفح لا يدعم الكاميرا | Browser does not support camera" %}</div>';
+            return;
+        }
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+            .then(stream => {
+                scannerVideo.srcObject = stream;
+                scannerStatus.innerHTML = '<p class="text-success">{% trans "الكاميرا جاهزة | Camera ready" %}</p>';
+                scannerCaptureBtn.style.display = 'block';
+            })
+            .catch(err => {
+                console.error('Camera error:', err);
+                scannerStatus.innerHTML = '<div class="alert alert-danger">{% trans "خطأ في الوصول للكاميرا | Error accessing camera" %}</div>';
+            });
+    }
+
+    function stopScanner() {
+        if (scannerVideo.srcObject) {
+            scannerVideo.srcObject.getTracks().forEach(track => track.stop());
+        }
+        scannerCaptureBtn.style.display = 'none';
+    }
+
+    if (scannerCaptureBtn) {
+        scannerCaptureBtn.addEventListener('click', function() {
+            captureAndProcessID();
+        });
+    }
+
+    function captureAndProcessID() {
+        const canvas = document.createElement('canvas');
+        canvas.width = scannerVideo.videoWidth;
+        canvas.height = scannerVideo.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(scannerVideo, 0, 0);
+
+        // Convert to base64
+        const imageData = canvas.toDataURL('image/jpeg');
+
+        // Send to server for OCR processing
+        fetch('{% url "guests:scan_id" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({ image: imageData })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayScannerResults(data.data);
+                fillFormFromScannerData(data.data);
+            } else {
+                scannerStatus.innerHTML = '<div class="alert alert-warning">' + (data.message || '{% trans "فشل استخراج البيانات | Failed to extract data" %}') + '</div>';
+            }
+        })
+        .catch(err => {
+            console.error('Error:', err);
+            scannerStatus.innerHTML = '<div class="alert alert-danger">{% trans "خطأ في المعالجة | Processing error" %}</div>';
+        });
+    }
+
+    function displayScannerResults(data) {
+        let html = '<table class="table table-sm table-borderless">';
+
+        if (data.name_ar) html += `<tr><td><strong>{% trans "الاسم | Name" %}:</strong></td><td>${data.name_ar}</td></tr>`;
+        if (data.tribe) html += `<tr><td><strong>{% trans "القبيلة | Last Name" %}:</strong></td><td>${data.tribe}</td></tr>`;
+        if (data.id_number) html += `<tr><td><strong>{% trans "رقم الهوية | ID Number" %}:</strong></td><td>${data.id_number}</td></tr>`;
+        if (data.id_type) html += `<tr><td><strong>{% trans "نوع الهوية | ID Type" %}:</strong></td><td>${data.id_type}</td></tr>`;
+        if (data.nationality) html += `<tr><td><strong>{% trans "الجنسية | Nationality" %}:</strong></td><td>${data.nationality}</td></tr>`;
+        if (data.date_of_birth) html += `<tr><td><strong>{% trans "تاريخ الميلاد | Date of Birth" %}:</strong></td><td>${data.date_of_birth}</td></tr>`;
+        if (data.id_issue_date) html += `<tr><td><strong>{% trans "تاريخ الإصدار | Issue Date" %}:</strong></td><td>${data.id_issue_date}</td></tr>`;
+        if (data.id_expiry_date) html += `<tr><td><strong>{% trans "تاريخ الانتهاء | Expiry Date" %}:</strong></td><td>${data.id_expiry_date}</td></tr>`;
+        if (data.gender) html += `<tr><td><strong>{% trans "الجنس | Gender" %}:</strong></td><td>${data.gender}</td></tr>`;
+
+        html += '</table>';
+        scannerResultsContent.innerHTML = html;
+        scannerResultsContainer.style.display = 'block';
+    }
+
+    function fillFormFromScannerData(data) {
+        if (data.name_ar && nameInput) nameInput.value = data.name_ar;
+        if (data.tribe) {
+            const tribeInput = document.querySelector('input[name="tribe"]');
+            if (tribeInput) tribeInput.value = data.tribe;
+        }
+        if (data.id_number && idNumberInput) idNumberInput.value = data.id_number;
+        if (data.id_type && idTypeSelect) idTypeSelect.value = data.id_type;
+        if (data.nationality && nationalitySelect) nationalitySelect.value = data.nationality;
+        if (data.date_of_birth) {
+            const dobInput = document.querySelector('input[name="date_of_birth"]');
+            if (dobInput) dobInput.value = data.date_of_birth;
+        }
+        if (data.id_issue_date) {
+            const issueInput = document.querySelector('input[name="id_issue_date"]');
+            if (issueInput) issueInput.value = data.id_issue_date;
+        }
+        if (data.id_expiry_date) {
+            const expiryInput = document.querySelector('input[name="id_expiry_date"]');
+            if (expiryInput) expiryInput.value = data.id_expiry_date;
+        }
+    }
+});
+</script>
+{% endblock %}
+

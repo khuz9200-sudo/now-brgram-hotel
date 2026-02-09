@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{{ title }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-money-bill-wave text-primary me-2"></i>
+                        {{ title }}
+                    </h2>
+                </div>
+                <div>
+                    <a href="{% url 'expenses:list' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>
+                        {% trans "العودة | Back" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>
+                        {% trans "بيانات المصروف | Expense Details" %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <!-- Basic Information -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    {% trans "المعلومات الأساسية" %}
+                                </h6>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.category.label }} <span class="text-danger">*</span></label>
+                                {{ form.category }}
+                                {% if form.category.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.category.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3" id="other_category_div" style="display: none;">
+                                <label class="form-label">{{ form.other_category_name.label }} <span class="text-danger">*</span></label>
+                                {{ form.other_category_name }}
+                                {% if form.other_category_name.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.other_category_name.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-12 mb-3">
+                                <label class="form-label">{{ form.description.label }} <span class="text-danger">*</span></label>
+                                {{ form.description }}
+                                {% if form.description.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.description.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Financial Information -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-dollar-sign me-2"></i>
+                                    {% trans "المعلومات المالية | Financial Information" %}
+                                </h6>
+                            </div>
+                            
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.amount.label }} <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    {{ form.amount }}
+                                    <span class="input-group-text">{% trans "ريال" %}</span>
+                                </div>
+                                {% if form.amount.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.amount.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.payment_method.label }} <span class="text-danger">*</span></label>
+                                {{ form.payment_method }}
+                                {% if form.payment_method.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.payment_method.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.expense_date.label }} <span class="text-danger">*</span></label>
+                                {{ form.expense_date }}
+                                {% if form.expense_date.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.expense_date.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">{{ form.receipt.label }}</label>
+                                {{ form.receipt }}
+                                <small class="form-text text-muted">{% trans "صورة أو ملف PDF للإيصال" %}</small>
+                                {% if form.receipt.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.receipt.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Additional Information -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-sticky-note me-2"></i>
+                                    {% trans "ملاحظات" %}
+                                </h6>
+                            </div>
+                            
+                            <div class="col-12 mb-3">
+                                <label class="form-label">{{ form.notes.label }}</label>
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.notes.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a href="{% url 'expenses:list' %}" class="btn btn-secondary">
+                                        <i class="fas fa-times me-2"></i>
+                                        {% trans "إلغاء" %}
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>
+                                        {% trans "حفظ" %}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-label {
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+
+    .text-danger {
+        font-weight: bold;
+    }
+
+    .card {
+        border: none;
+        border-radius: 10px;
+    }
+
+    .gap-2 {
+        gap: 0.5rem !important;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const categorySelect = document.getElementById('id_category_select');
+        const otherCategoryDiv = document.getElementById('other_category_div');
+        const otherCategoryInput = document.getElementById('id_other_category_name');
+
+        // Function to show/hide the other category field
+        function toggleOtherCategoryField() {
+            if (categorySelect.value === 'other') {
+                otherCategoryDiv.style.display = 'block';
+                otherCategoryInput.required = true;
+            } else {
+                otherCategoryDiv.style.display = 'none';
+                otherCategoryInput.required = false;
+                otherCategoryInput.value = '';
+            }
+        }
+
+        // Listen for changes on the category select
+        categorySelect.addEventListener('change', toggleOtherCategoryField);
+
+        // Check initial state on page load
+        toggleOtherCategoryField();
+    });
+</script>
+{% endblock %}
+

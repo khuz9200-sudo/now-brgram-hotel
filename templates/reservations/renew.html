@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load i18n bilingual_tags %}
+
+{% block title %}{{ title }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3 class="mb-0"><i class="fas fa-rotate-right text-primary me-2"></i>{{ title }}</h3>
+                <div>
+                    <a href="{{ next_url|default:'/' }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span><i class="fas fa-bed me-2"></i>{{ reservation.room }}</span>
+                        <span><i class="fas fa-user me-2"></i>{% bilingual_attr reservation.guest "name" %}</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <div class="text-muted">{% trans "تاريخ الخروج الحالي | Current Check-out" %}</div>
+                            <div class="fw-bold">{{ reservation.check_out|default:"-" }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-muted">{% trans "السعر اليومي | Price per day" %}</div>
+                            <div class="fw-bold">{{ reservation.price_per_day }}</div>
+                        </div>
+                    </div>
+
+	                    <form method="post" class="row g-3" novalidate>
+                        {% csrf_token %}
+                        {% if next_url %}
+                            <input type="hidden" name="next" value="{{ next_url }}">
+                        {% endif %}
+
+	                        <div class="col-md-4">
+                            <label class="form-label">{{ form.days.label }}</label>
+                            {{ form.days }}
+                            {% if form.days.errors %}
+                                <div class="text-danger small mt-1">{{ form.days.errors }}</div>
+                            {% endif %}
+                        </div>
+
+	                        <div class="col-md-4">
+	                            <label class="form-label">{{ form.paid_now.label }}</label>
+	                            {{ form.paid_now }}
+	                            {% if form.paid_now.errors %}
+	                                <div class="text-danger small mt-1">{{ form.paid_now.errors }}</div>
+	                            {% endif %}
+	                            <div class="form-text">
+	                                {% trans "إذا لم يتم الدفع الآن سيتم تسجيلها كـ غير مدفوع ولن تدخل ضمن مجاميع اليوم." %}
+	                            </div>
+	                        </div>
+
+	                        <div class="col-md-4" id="paymentMethodWrap">
+	                            <label class="form-label">{{ form.payment_method.label }}</label>
+	                            {{ form.payment_method }}
+	                            {% if form.payment_method.errors %}
+	                                <div class="text-danger small mt-1">{{ form.payment_method.errors }}</div>
+	                            {% endif %}
+	                        </div>
+
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-check me-2"></i>{% trans "تأكيد التجديد | Confirm Renew" %}
+                            </button>
+                            <a href="{{ next_url|default:'/' }}" class="btn btn-outline-secondary ms-2">
+                                {% trans "إلغاء | Cancel" %}
+                            </a>
+                        </div>
+                    </form>
+	                    <script>
+	                    (function () {
+	                      function togglePaymentMethod() {
+	                        var paidNow = document.querySelector('[name="paid_now"]');
+	                        var wrap = document.getElementById('paymentMethodWrap');
+	                        if (!paidNow || !wrap) return;
+	                        wrap.style.display = (paidNow.value === 'no') ? 'none' : '';
+	                      }
+	                      document.addEventListener('change', function (e) {
+	                        if (e.target && e.target.name === 'paid_now') togglePaymentMethod();
+	                      });
+	                      togglePaymentMethod();
+	                    })();
+	                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,294 @@
+{% extends 'base.html' %}
+{% load i18n bilingual_tags %}
+
+{% block title %}{% trans "الحجوزات" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-calendar-check me-2"></i>{% trans "إدارة الحجوزات | Reservations Management" %}</h3>
+                <div>
+                    <a href="{% url 'reservations:create' %}" class="btn btn-primary me-2">
+                        <i class="fas fa-plus me-2"></i>{% trans "إضافة حجز جديد | Add New Reservation" %}
+                    </a>
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-home me-2"></i>{% trans "لوحة التحكم | Dashboard" %}
+                    </a>
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">{% trans "طريقة الدفع" %} | Payment Method</label>
+                            <select name="payment_method" class="form-select">
+                                <option value="">{% trans "جميع الطرق" %} | All Methods</option>
+                                <option value="cash" {% if selected_payment_method == "cash" %}selected{% endif %}>نقداً | Cash</option>
+                                <option value="visa" {% if selected_payment_method == "visa" %}selected{% endif %}>فيزا | Visa</option>
+                                <option value="bank_transfer" {% if selected_payment_method == "bank_transfer" %}selected{% endif %}>تحويل بنكي | Bank Transfer</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-filter me-2"></i>{% trans "تصفية" %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reservations Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle reservations-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>{% trans "رقم الفاتورة | Invoice Number" %}</th>
+                                    <th>{% trans "النزيل | Guest" %}</th>
+                                    <th>{% trans "الغرفة | Room" %}</th>
+                                    <th>{% trans "تاريخ الدخول | Check-in" %}</th>
+                                    <th>{% trans "تاريخ الخروج | Check-out" %}</th>
+                                    <th>{% trans "المدة | Duration" %}</th>
+                                    <th>{% trans "طريقة الدفع | Payment Method" %}</th>
+                                    <th>{% trans "تم التعديل" %}</th>
+                                    <th>{% trans "الإجمالي | Total" %}</th>
+                                    <th>{% trans "الإجراءات | Actions" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+	                                {% for reservation in reservations %}
+	                                {% with invoice=reservation.invoices.all|first %}
+	                                <tr class="{% if reservation.has_unpaid_invoices %}unpaid-row{% endif %} {% if invoice and invoice.edit_logs.count %}modified-invoice-row{% elif reservation.edit_logs.all|length %}table-warning{% endif %}">
+                                    <td>{{ forloop.counter }}</td>
+                                    <td class="invoice-cell">
+                                        <span class="inline-badges">
+                                        {% if invoice %}
+                                                <span class="invoice-badge">{{ invoice.invoice_number }}</span>
+	                                            {% if reservation.has_unpaid_invoices %}
+                                                    <span class="badge unpaid-badge ms-2">{% trans "غير مدفوع" %}</span>
+	                                                {% if user.is_superuser and reservation.unpaid_today_invoice_id %}
+	                                                    <a href="{% url 'invoices:settle' reservation.unpaid_today_invoice_id %}?next={% url 'reservations:list' %}" class="btn btn-sm btn-success ms-2 py-0 px-2" title="دفع">
+	                                                        دفع
+	                                                    </a>
+	                                                {% endif %}
+	                                            {% else %}
+                                                    <span class="badge bg-info ms-2">{{ invoice.get_payment_method_display }}</span>
+	                                                {% if invoice.settled_from_unpaid %}
+                                                        <span class="badge bg-success ms-1">مدفوع أجل</span>
+	                                                {% endif %}
+	                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                        </span>
+                                    </td>
+                                    <td class="guest-col">
+                                        <strong>{% bilingual_attr reservation.guest "name" %}</strong>
+                                        <small class="text-muted ms-2"><i class="fas fa-phone me-1"></i>{{ reservation.guest.phone }}</small>
+                                        <small class="text-muted ms-2"><i class="fas fa-id-card me-1"></i>{{ reservation.guest.id_number }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge room-badge bg-info">{{ reservation.room.room_number }}</span>
+                                    </td>
+                                    <td>
+                                        {{ reservation.check_in|date:"Y-m-d" }}
+                                        <span class="text-muted ms-2">{{ reservation.check_in|date:"H:i" }}</span>
+                                    </td>
+                                    <td>
+                                        {{ reservation.check_out|date:"Y-m-d" }}{% if reservation.actual_check_out %}
+                                            <span class="text-muted ms-2">{{ reservation.actual_check_out|date:"H:i" }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ reservation.duration_days }} {% trans "يوم" %}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">
+                                            {{ reservation.get_payment_method_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if reservation.edit_logs.all|length %}
+                                            <span class="badge bg-warning text-dark">{% trans "نعم" %}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{% trans "لا" %}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>{{ reservation.total_amount }} ر.ع | OMR</strong>
+                                    </td>
+                                    <td class="actions-col">
+                                        <div class="btn-group" role="group">
+                                            <a href="{% url 'reservations:detail' reservation.pk %}" class="btn btn-sm btn-info" title="{% trans 'عرض التفاصيل' %}">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            {% if user.is_superuser %}
+                                            <a href="{% url 'reservations:edit' reservation.pk %}" class="btn btn-sm btn-warning" title="{% trans 'تعديل' %}">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            {% endif %}
+                                            {% if invoice %}
+								<a href="{% url 'invoices:auto_print' invoice.pk %}?next={% url 'reservations:list' %}" class="btn btn-sm btn-success" target="_blank" title="{% trans 'طباعة الفاتورة' %}">
+                                                    <i class="fas fa-print"></i>
+                                                </a>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endwith %}
+                                {% empty %}
+                                <tr>
+                                    <td colspan="12" class="text-center">
+                                        <div class="alert alert-info mb-0">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            {% trans "لا توجد حجوزات | No Reservations" %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<style>
+    .reservations-table th,
+    .reservations-table td {
+        white-space: nowrap;
+        padding: 0.45rem 0.6rem;
+        font-size: 1.02rem;
+        line-height: 1.35;
+        font-weight: 500;
+        color: #222222 !important;
+        vertical-align: middle;
+    }
+
+    .reservations-table th:first-child,
+    .reservations-table td:first-child {
+        border-inline-end: 2px solid #000000;
+        padding-inline-end: 0.8rem;
+    }
+
+    .reservations-table th:nth-child(2),
+    .reservations-table td:nth-child(2) {
+        padding-inline-start: 0.8rem;
+    }
+
+    .reservations-table th {
+        font-weight: 600;
+    }
+
+    .reservations-table .guest-col {
+        white-space: nowrap;
+        min-width: 200px;
+    }
+
+    .reservations-table .actions-col {
+        white-space: nowrap;
+        min-width: 140px;
+    }
+
+    .reservations-table .badge {
+        font-size: 0.88rem;
+    }
+
+    .reservations-table .inline-badges {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-wrap: nowrap;
+    }
+
+    .reservations-table .invoice-cell {
+        white-space: nowrap;
+        min-width: 320px;
+    }
+
+    .reservations-table .inline-badges .badge,
+    .reservations-table .inline-badges .btn {
+        white-space: nowrap;
+    }
+
+    .reservations-table .invoice-badge {
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        background-color: transparent !important;
+        color: #000000 !important;
+        border: none !important;
+    }
+
+    .reservations-table .invoice-badge {
+        font-size: 1.05rem;
+        padding: 0.32rem 0.6rem;
+    }
+
+    .reservations-table .room-badge {
+        font-size: 1rem;
+        padding: 0.3rem 0.55rem;
+        font-weight: 600;
+        background-color: transparent !important;
+        color: #000000 !important;
+        border: none;
+    }
+
+    .reservations-table .invoice-badge.bg-orange {
+        background-color: #ffd54f !important;
+        color: #1f1f1f !important;
+        border: 1px solid #f2c94c;
+    }
+
+    .reservations-table .invoice-badge:not(.bg-primary):not(.bg-orange) {
+        background-color: #0d6efd;
+    }
+
+    .reservations-table .unpaid-badge {
+        background-color: #dc3545;
+        color: #ffffff;
+    }
+
+    .reservations-table .bg-primary,
+    .reservations-table .bg-info,
+    .reservations-table .bg-secondary,
+    .reservations-table .bg-success {
+        background-color: #6ec1ff !important;
+        color: #0b2b4a !important;
+    }
+</style>
+
+<style>
+    .modified-invoice-row {
+        background-color: #ffe5c4;
+    }
+    .modified-invoice-row:hover {
+        background-color: #ffd7a3;
+    }
+
+    .bg-orange {
+        background-color: #ff9f43 !important;
+        color: #1f1f1f !important;
+    }
+</style>
+

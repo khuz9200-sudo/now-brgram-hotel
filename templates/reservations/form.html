@@ -1,0 +1,1231 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load i18n bilingual_tags %}
+
+{% block title %}{{ title }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h3 class="mb-1">
+                        <i class="fas fa-calendar-plus text-primary me-2"></i>
+                        {{ title }}
+                    </h3>
+                </div>
+                <div>
+					{% if next_url %}
+						<a href="{{ next_url }}" class="btn btn-secondary">
+							<i class="fas fa-arrow-right me-2"></i>
+							{% trans "العودة | Back" %}
+						</a>
+					{% else %}
+						<a href="{% url 'reservations:list' %}" class="btn btn-secondary">
+							<i class="fas fa-arrow-right me-2"></i>
+							{% trans "العودة | Back" %}
+						</a>
+					{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <div class="row">
+        <div class="col-lg-10 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>
+                        {% trans "بيانات الحجز" %}
+                    </h6>
+                </div>
+                <div class="card-body">
+						<form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+							{% if next_url %}
+								<input type="hidden" name="next" value="{{ next_url }}">
+							{% endif %}
+                        
+                        <div class="row mb-4">
+                            <div class="col-12 mb-2">
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <button type="button" class="btn btn-outline-success btn-sm" id="scan-import-btn">
+                                        <i class="fas fa-id-card me-2"></i>{% trans "قراءة من القاري | Read from Scanner" %}
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" id="scan-image-btn">
+                                        <i class="fas fa-image me-2"></i>{% trans "عرض صورة الهوية | Show ID Image" %}
+                                    </button>
+                                    <small class="text-muted" id="scan-import-status"></small>
+                                </div>
+                                <!-- Hidden form fields for images -->
+                                {{ form.id_image_front }}
+                                {{ form.id_image_back }}
+
+                                <!-- Image Preview Section -->
+                                <div class="mt-3" id="scan-image-wrapper" style="display:none;">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">{% trans "الوجه الأمامي | Front" %}</label>
+                                            <div style="border: 2px solid #dee2e6; border-radius: 8px; padding: 10px; background: #f8f9fa;">
+                                                <img id="scan-image-front" src="" alt="ID Front" class="scan-preview-image" style="width: 100%; max-height: 250px; border-radius: 6px; display: none;">
+                                                <div id="scan-image-front-placeholder" style="text-align: center; color: #999; padding: 40px 20px;">
+                                                    {% trans "لا توجد صورة | No Image" %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">{% trans "الوجه الخلفي | Back" %}</label>
+                                            <div style="border: 2px solid #dee2e6; border-radius: 8px; padding: 10px; background: #f8f9fa;">
+                                                <img id="scan-image-back" src="" alt="ID Back" class="scan-preview-image" style="width: 100%; max-height: 250px; border-radius: 6px; display: none;">
+                                                <div id="scan-image-back-placeholder" style="text-align: center; color: #999; padding: 40px 20px;">
+                                                    {% trans "لا توجد صورة | No Image" %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-3 mb-3 position-relative guest-name-col">
+                                <label class="form-label">{% trans "الاسم | Name" %} <span class="text-danger">*</span></label>
+                                    <input type="text"
+                                        name="guest_name_ar"
+                                        id="id_guest_name_ar"
+                                        class="form-control"
+                                        autocomplete="off"
+                                        required
+                                        value="{{ form.guest_name_ar.value|default:'' }}">
+                                <div id="guest_results" class="list-group position-absolute w-100" style="z-index:1050; display:none; max-height:220px; overflow:auto;"></div>
+                                {% if form.guest_name_ar.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.guest_name_ar.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-2 mb-3">
+                                <label class="form-label">{% trans "القبيلة | Last Name" %}</label>
+                                {{ form.guest_tribe }}
+                                {% if form.guest_tribe.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.guest_tribe.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-2 mb-3 position-relative phone-col">
+                                <label class="form-label">{% trans "رقم الهاتف | Phone Number" %} <span class="text-danger">*</span></label>
+                                    <input type="text"
+                                        name="guest_phone"
+                                        id="id_guest_phone"
+                                        class="form-control"
+                                        required
+                                        value="{{ form.guest_phone.value|default:'' }}">
+                                <div id="phone-suggestions" class="autocomplete-suggestions"></div>
+                                {% if form.guest_phone.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.guest_phone.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-3 mb-3 equal-col">
+                                <div class="row">
+                                    <div class="col-4">
+                                        <label class="form-label">{% trans "نوع الهوية | ID Type" %} <span class="text-danger">*</span></label>
+                                        {{ form.guest_id_type }}
+                                        {% if form.guest_id_type.errors %}
+                                            <div class="invalid-feedback d-block">{{ form.guest_id_type.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-8 position-relative">
+                                        <label class="form-label">{% trans "رقم الهوية | ID Number" %} <span class="text-danger">*</span></label>
+                                        <input type="text"
+                                            name="guest_id_number"
+                                            id="id_guest_id_number"
+                                            class="form-control"
+                                            required
+                                            value="{{ form.guest_id_number.value|default:'' }}">
+                                        <div id="id-suggestions" class="autocomplete-suggestions"></div>
+                                        {% if form.guest_id_number.errors %}
+                                            <div class="invalid-feedback d-block">{{ form.guest_id_number.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-2 mb-3 equal-col">
+                                <label class="form-label">{% trans "الجنسية | Nationality" %}</label>
+                                {{ form.guest_nationality }}
+                                {% if form.guest_nationality.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.guest_nationality.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.guest_date_of_birth.label }}</label>
+                                {{ form.guest_date_of_birth }}
+                                {% if form.guest_date_of_birth.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.guest_date_of_birth.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.guest_id_issue_date.label }}</label>
+                                {{ form.guest_id_issue_date }}
+                                {% if form.guest_id_issue_date.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.guest_id_issue_date.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.guest_id_expiry_date.label }}</label>
+                                {{ form.guest_id_expiry_date }}
+                                {% if form.guest_id_expiry_date.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.guest_id_expiry_date.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-3 mb-3 equal-col">
+                                <label class="form-label">{% trans "الغرفة | Room" %} <span class="text-danger">*</span></label>
+                                {{ form.room }}
+                                {% if form.room.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.room.errors }}</div>
+                                {% endif %}
+                            </div>
+
+	                            <div class="col-md-3 mb-3 equal-col">
+	                                <label class="form-label">{{ form.booking_type.label }} <span class="text-danger">*</span></label>
+	                                {{ form.booking_type }}
+	                                <div class="form-text" id="hourly-end-hint" style="display:none;">
+	                                    {% trans "ينتهي في" %}: <strong id="hourly-end-at"></strong>
+	                                    <span class="text-muted">({% trans "بعد 5 ساعات" %})</span>
+	                                </div>
+	                                {% if form.booking_type.errors %}
+	                                    <div class="invalid-feedback d-block">{{ form.booking_type.errors }}</div>
+	                                {% endif %}
+	                            </div>
+
+	                            <div class="col-md-3 mb-3 equal-col">
+                                <label class="form-label">{{ form.check_in.label }} <span class="text-danger">*</span></label>
+                                {{ form.check_in }}
+                                {% if form.check_in.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.check_in.errors }}</div>
+                                {% endif %}
+                            </div>
+
+	                            <div class="col-md-3 mb-3 equal-col" id="check-out-col">
+                                <label class="form-label">{{ form.check_out.label }}</label>
+                                {{ form.check_out }}
+                                {% if form.check_out.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.check_out.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-3 mb-3 equal-col">
+                                <label class="form-label">{{ form.number_of_guests.label }} <span class="text-danger">*</span></label>
+                                {{ form.number_of_guests }}
+                                {% if form.number_of_guests.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.number_of_guests.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+	                        <!-- Early-morning (1–6AM) checkout choice (shown only when needed) -->
+	                        <div class="row mb-4" id="early-morning-checkout-wrapper"
+	                             data-force-show="{% if form.early_morning_checkout_choice.errors %}1{% else %}0{% endif %}"
+	                             style="display:none;">
+	                            <div class="col-12">
+	                                <label class="form-label">{{ form.early_morning_checkout_choice.label }}</label>
+	                                {{ form.early_morning_checkout_choice }}
+	                                {% if form.early_morning_checkout_choice.help_text %}
+	                                    <div class="form-text">{{ form.early_morning_checkout_choice.help_text }}</div>
+	                                {% endif %}
+	                                {% if form.early_morning_checkout_choice.errors %}
+	                                    <div class="invalid-feedback d-block">{{ form.early_morning_checkout_choice.errors }}</div>
+	                                {% endif %}
+	                            </div>
+	                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-4 mb-3 equal-col">
+                                <label class="form-label">{% trans "السعر | Price" %} <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    {{ form.price_per_day }}
+                                    <span class="input-group-text">{% trans "ر.ع | OMR" %}</span>
+                                </div>
+                                <div class="form-text mt-1">
+                                    <strong>{% trans "المجموع | Total" %}:</strong>
+                                    <span id="total_amount">0.00</span>
+                                    <span class="text-muted">{% trans "ر.ع | OMR" %}</span>
+                                </div>
+                                {% if form.price_per_day.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.price_per_day.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3 equal-col">
+                                <label class="form-label">{{ form.payment_method.label }} <span class="text-danger">*</span></label>
+                                {{ form.payment_method }}
+                                {% if form.payment_method.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.payment_method.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3 equal-col">
+                                <label class="form-label">{{ form.notes.label }}</label>
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.notes.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-4 mb-3 equal-col">
+                                <label class="form-label">{{ form.invoice_hotel_choice.label }}</label>
+                                {{ form.invoice_hotel_choice }}
+                                {% if form.invoice_hotel_choice.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.invoice_hotel_choice.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center">
+									{% if next_url %}
+										<a href="{{ next_url }}" class="btn btn-secondary">
+									{% else %}
+										<a href="{% url 'reservations:list' %}" class="btn btn-secondary">
+									{% endif %}
+                                        <i class="fas fa-times me-2"></i>
+                                        {% trans "إلغاء" %} | Cancel
+									</a>
+                                    <button type="submit" name="save_print" value="1" class="btn btn-primary btn-lg">
+                                        <i class="fas fa-print me-2"></i>
+                                        {% trans "حفظ وطباعة" %} | Save & Print
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-label {
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+        font-size: 1.15rem;
+    }
+
+    .form-control,
+    .form-select,
+    .input-group-text {
+        font-size: 1.15rem;
+    }
+
+    .text-danger {
+        font-weight: bold;
+    }
+
+    .card {
+        border: none;
+        border-radius: 10px;
+    }
+
+    .gap-2 {
+        gap: 0.5rem !important;
+    }
+    /* guest results list */
+    #guest_results .list-group-item {
+        cursor: pointer;
+        background: #e9f6ff; /* light blue background */
+        color: #062a4f; /* dark blue text */
+        border: 1px solid #cfeafc;
+    }
+    #guest_results .list-group-item:hover {
+        background: #cfeafc; /* slightly darker on hover */
+        color: #012240;
+    }
+    #guest_results .list-group-item:active {
+        background: #b7e0fb;
+        color: #001a36;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const guestSearchUrl = "{% url 'guests:api_search' %}";
+    const scanImportUrl = "{% url 'reservations:scan_import_guest' %}";
+    const scanImageUrl = "{% url 'reservations:scan_latest_image' %}";
+    const idNumberInput = document.getElementById('id_guest_id_number');
+    const nameInput = document.getElementById('id_guest_name_ar');
+    const tribeInput = document.getElementById('id_guest_tribe');
+    const phoneInput = document.getElementById('id_guest_phone');
+    const idTypeSelect = document.getElementById('id_guest_id_type');
+    const nationalitySelect = document.getElementById('id_guest_nationality');
+    const birthDateInput = document.getElementById('id_guest_date_of_birth');
+    const issueDateInput = document.getElementById('id_guest_id_issue_date');
+    const expiryDateInput = document.getElementById('id_guest_id_expiry_date');
+    const checkInInput = document.getElementById('id_check_in');
+	    const bookingTypeSelect = document.getElementById('id_booking_type');
+    const phoneSuggestions = document.getElementById('phone-suggestions');
+    const idSuggestions = document.getElementById('id-suggestions');
+    const checkOutInput = document.getElementById('id_check_out');
+	    const earlyMorningWrapper = document.getElementById('early-morning-checkout-wrapper');
+	    const checkOutCol = document.getElementById('check-out-col');
+    const priceInput = document.getElementById('id_price_per_day');
+    const totalAmountEl = document.getElementById('total_amount');
+	    const hourlyEndHint = document.getElementById('hourly-end-hint');
+	    const hourlyEndAt = document.getElementById('hourly-end-at');
+    const scanImportBtn = document.getElementById('scan-import-btn');
+    const scanImportStatus = document.getElementById('scan-import-status');
+    const scanImageBtn = document.getElementById('scan-image-btn');
+    const scanImageWrapper = document.getElementById('scan-image-wrapper');
+    const scanImageFront = document.getElementById('scan-image-front');
+    const scanImageBack = document.getElementById('scan-image-back');
+    let scanPollTimer = null;
+    let scanPollTimeout = null;
+    let scanLastStamp = localStorage.getItem('scanLastStamp') || '';
+
+    function setDefaultCheckIn() {
+        if (!checkInInput || checkInInput.value) return;
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+
+        if (checkInInput.type === 'datetime-local' || checkInInput.type === 'datetime') {
+            const val = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+            checkInInput.value = val;
+        } else if (checkInInput.type === 'date') {
+            const val = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+            checkInInput.value = val;
+        } else {
+            checkInInput.value = now.toLocaleString();
+        }
+    }
+
+    setDefaultCheckIn();
+
+		    function isHourlyBooking() {
+		        return bookingTypeSelect && bookingTypeSelect.value === 'hourly_5';
+		    }
+
+		    function updateEarlyMorningCheckoutVisibility() {
+	        if (!earlyMorningWrapper || !checkInInput) return;
+		        if (isHourlyBooking()) {
+		            earlyMorningWrapper.style.display = 'none';
+		            earlyMorningWrapper.querySelectorAll('input[type="radio"]').forEach((r) => { r.checked = false; });
+		            return;
+		        }
+	        const forceShow = earlyMorningWrapper.getAttribute('data-force-show') === '1';
+	        if (forceShow) {
+	            earlyMorningWrapper.style.display = '';
+	            return;
+	        }
+
+	        const inStr = (checkInInput.value || '').trim();
+	        const outStr = (checkOutInput && checkOutInput.value ? checkOutInput.value : '').trim();
+	        let show = false;
+
+	        if (inStr && !outStr) {
+	            const d = new Date(inStr);
+	            if (!isNaN(d)) {
+	                const minutes = (d.getHours() * 60) + d.getMinutes();
+	                // 01:00 (60) <= time < 06:00 (360)
+	                show = (minutes >= 60 && minutes < 360);
+	            }
+	        }
+
+	        earlyMorningWrapper.style.display = show ? '' : 'none';
+	        if (!show) {
+	            // Clear any previous selection when not needed
+	            earlyMorningWrapper.querySelectorAll('input[type="radio"]').forEach((r) => { r.checked = false; });
+	        }
+	    }
+
+		    function updateHourlyEndHint() {
+		        if (!hourlyEndHint || !hourlyEndAt) return;
+		        if (!isHourlyBooking() || !checkInInput || !checkInInput.value) {
+		            hourlyEndHint.style.display = 'none';
+		            hourlyEndAt.textContent = '';
+		            return;
+		        }
+		        const d = new Date(checkInInput.value);
+		        if (isNaN(d)) {
+		            hourlyEndHint.style.display = 'none';
+		            hourlyEndAt.textContent = '';
+		            return;
+		        }
+		        const end = new Date(d.getTime() + (5 * 60 * 60 * 1000));
+		        const pad = (n) => String(n).padStart(2, '0');
+		        const formatted = `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())} ${pad(end.getHours())}:${pad(end.getMinutes())}`;
+		        hourlyEndAt.textContent = formatted;
+		        hourlyEndHint.style.display = '';
+		    }
+
+		    function applyBookingTypeUI() {
+		        if (isHourlyBooking()) {
+		            if (checkOutCol) checkOutCol.style.display = 'none';
+		            if (checkOutInput) checkOutInput.value = '';
+		        } else {
+		            if (checkOutCol) checkOutCol.style.display = '';
+		        }
+		        updateEarlyMorningCheckoutVisibility();
+		        updateHourlyEndHint();
+		        calculateTotal();
+		    }
+
+    function calculateTotal() {
+        if (!priceInput || !totalAmountEl) return;
+        const price = parseFloat(priceInput.value || '0');
+        if (!price || price <= 0) {
+            totalAmountEl.textContent = '0.00';
+            return;
+        }
+
+	        // 5-hour bookings are billed as a single unit (price_per_day is used as the 5-hour price)
+	        if (isHourlyBooking()) {
+	            totalAmountEl.textContent = price.toFixed(2);
+	            return;
+	        }
+
+        let nights = 1;
+        const inVal = checkInInput && checkInInput.value ? new Date(checkInInput.value) : null;
+        const outVal = checkOutInput && checkOutInput.value ? new Date(checkOutInput.value) : null;
+        if (inVal && outVal && !isNaN(inVal) && !isNaN(outVal)) {
+            const diffMs = outVal.setHours(0,0,0,0) - inVal.setHours(0,0,0,0);
+            const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+            nights = diffDays > 0 ? diffDays : 1;
+        }
+
+        const total = price * nights;
+        totalAmountEl.textContent = total.toFixed(2);
+    }
+
+    if (priceInput) priceInput.addEventListener('input', calculateTotal);
+    if (checkInInput) checkInInput.addEventListener('change', calculateTotal);
+    if (checkOutInput) checkOutInput.addEventListener('change', calculateTotal);
+	    if (bookingTypeSelect) bookingTypeSelect.addEventListener('change', applyBookingTypeUI);
+	    if (checkInInput) checkInInput.addEventListener('change', updateEarlyMorningCheckoutVisibility);
+	    if (checkOutInput) checkOutInput.addEventListener('change', updateEarlyMorningCheckoutVisibility);
+	    if (checkInInput) checkInInput.addEventListener('change', updateHourlyEndHint);
+    calculateTotal();
+		    applyBookingTypeUI();
+
+    // Debounce helper
+    function debounce(fn, delay) {
+        let timer = null;
+        return function(...args) {
+            clearTimeout(timer);
+            timer = setTimeout(() => fn.apply(this, args), delay);
+        };
+    }
+
+    function normalizeDigits(value) {
+        if (!value) return value;
+        const arabic = '٠١٢٣٤٥٦٧٨٩';
+        const persian = '۰۱۲۳۴۵۶۷۸۹';
+        return value.replace(/[٠-٩]/g, d => arabic.indexOf(d))
+                    .replace(/[۰-۹]/g, d => persian.indexOf(d));
+    }
+
+    // Guest results helpers
+    const guestResultsDiv = document.getElementById('guest_results');
+    function renderGuestResults(results) {
+        if (!guestResultsDiv) return;
+        if (!Array.isArray(results) || results.length === 0) {
+            guestResultsDiv.style.display = 'none';
+            guestResultsDiv.innerHTML = '';
+            return;
+        }
+
+        guestResultsDiv.innerHTML = results.map(g => {
+            const displayName = (g.name_en && g.name_en.trim()) ? `${g.name_en} / ${g.name_ar}` : g.name_ar;
+            // escape single quotes in JSON attribute
+            const json = JSON.stringify(g).replace(/'/g, "&#39;");
+            return `<button type="button" class="list-group-item list-group-item-action" data-guest='${json}'>${displayName} - ${g.id_number || ''} - ${g.phone || ''}</button>`;
+        }).join('');
+
+        guestResultsDiv.querySelectorAll('button[data-guest]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                try {
+                    const g = JSON.parse(this.getAttribute('data-guest').replace(/&#39;/g, "'"));
+                    fillGuest(g);
+                } catch (e) {
+                    console.error('parse guest err', e);
+                }
+            });
+        });
+
+        guestResultsDiv.style.display = 'block';
+    }
+
+    function hideGuestResults() {
+        if (guestResultsDiv) {
+            guestResultsDiv.style.display = 'none';
+            guestResultsDiv.innerHTML = '';
+        }
+    }
+
+    function hideSuggestions(container) {
+        if (!container) return;
+        container.style.display = 'none';
+        container.innerHTML = '';
+    }
+
+    function renderSuggestions(container, results, title) {
+        if (!container) return;
+        if (!Array.isArray(results) || results.length === 0) {
+            hideSuggestions(container);
+            return;
+        }
+
+        const header = `<div class="autocomplete-header"><i class="fas fa-search"></i>${title}</div>`;
+        const items = results.map(g => {
+            const displayName = (g.name_en && g.name_en.trim()) ? `${g.name_en} / ${g.name_ar}` : g.name_ar;
+            const json = JSON.stringify(g).replace(/'/g, "&#39;");
+            return `
+                <div class="autocomplete-item" data-guest='${json}'>
+                    <div>
+                        <strong>${displayName}</strong>
+                        <small><i class="fas fa-id-card"></i>${g.id_number || '-'}</small>
+                        <small><i class="fas fa-phone"></i>${g.phone || '-'}</small>
+                    </div>
+                    <span class="badge">${g.id_type || ''}</span>
+                </div>
+            `;
+        }).join('');
+
+        container.innerHTML = header + items;
+        container.querySelectorAll('.autocomplete-item[data-guest]').forEach(item => {
+            item.addEventListener('click', function() {
+                try {
+                    const g = JSON.parse(this.getAttribute('data-guest').replace(/&#39;/g, "'"));
+                    fillGuest(g);
+                    hideSuggestions(container);
+                } catch (e) {
+                    console.error('parse guest err', e);
+                }
+            });
+        });
+
+        container.style.display = 'block';
+    }
+
+    function fillGuest(guest) {
+        if (nameInput) nameInput.value = guest.name_ar || guest.name_en || '';
+        if (tribeInput) tribeInput.value = guest.tribe || '';
+        if (phoneInput) phoneInput.value = guest.phone || '';
+        if (idNumberInput) idNumberInput.value = guest.id_number || '';
+        if (idTypeSelect) idTypeSelect.value = guest.id_type || 'national_id';
+        if (nationalitySelect) nationalitySelect.value = guest.nationality || '';
+        if (birthDateInput) birthDateInput.value = guest.date_of_birth || '';
+        if (issueDateInput) issueDateInput.value = guest.id_issue_date || '';
+        if (expiryDateInput) expiryDateInput.value = guest.id_expiry_date || '';
+        hideGuestResults();
+        showMessage('تم اختيار النزيل وملء البيانات تلقائياً | Guest selected and data filled', 'success');
+    }
+
+    function calculateIssueDate(expiryDate, idType, nationality) {
+        if (!expiryDate) return null;
+
+        const expiry = new Date(expiryDate);
+        if (isNaN(expiry.getTime())) return null;
+
+        let yearsToSubtract = 2; // Default
+
+        // Determine years to subtract based on ID type and nationality
+        if (idType === 'passport') {
+            yearsToSubtract = 10; // Passports: 10 years
+        } else if (nationality && nationality.toUpperCase().includes('OMN')) {
+            // Omani IDs
+            yearsToSubtract = idType === 'national_id' ? 5 : 2; // National ID: 5 years, Residence: 2 years
+        } else {
+            yearsToSubtract = 2; // Other nationalities: 2 years
+        }
+
+        // Subtract years from expiry date
+        const issueDate = new Date(expiry);
+        issueDate.setFullYear(issueDate.getFullYear() - yearsToSubtract);
+
+        // Format as YYYY-MM-DD
+        const year = issueDate.getFullYear();
+        const month = String(issueDate.getMonth() + 1).padStart(2, '0');
+        const day = String(issueDate.getDate()).padStart(2, '0');
+
+        return `${year}-${month}-${day}`;
+    }
+
+    function fillGuestFromScan(guest) {
+        if (!guest) return;
+        if (nameInput && guest.guest_name_ar) nameInput.value = guest.guest_name_ar;
+        if (tribeInput && guest.guest_tribe) tribeInput.value = guest.guest_tribe;
+        if (idNumberInput && guest.guest_id_number) idNumberInput.value = guest.guest_id_number;
+        if (idTypeSelect && guest.guest_id_type) idTypeSelect.value = guest.guest_id_type;
+        if (nationalitySelect && guest.guest_nationality) nationalitySelect.value = guest.guest_nationality;
+        if (birthDateInput && guest.guest_date_of_birth) birthDateInput.value = guest.guest_date_of_birth;
+        if (expiryDateInput && guest.guest_id_expiry_date) expiryDateInput.value = guest.guest_id_expiry_date;
+
+        // Auto-calculate issue date from expiry date
+        if (guest.guest_id_expiry_date) {
+            // Always calculate, even if issue_date is provided (to ensure consistency)
+            const calculatedIssueDate = calculateIssueDate(
+                guest.guest_id_expiry_date,
+                guest.guest_id_type,
+                guest.guest_nationality
+            );
+            if (calculatedIssueDate && issueDateInput) {
+                issueDateInput.value = calculatedIssueDate;
+            }
+        }
+
+        showMessage('تم جلب بيانات القارئ بنجاح | Scanner data loaded', 'success');
+    }
+
+    function setScanStatus(text) {
+        if (!scanImportStatus) return;
+        scanImportStatus.textContent = text || '';
+    }
+
+		    function fetchLatestImages(opts = {}) {
+		        const maxAttempts = Number.isFinite(opts.maxAttempts) ? opts.maxAttempts : 8;
+		        const delayMs = Number.isFinite(opts.delayMs) ? opts.delayMs : 700;
+	            const forceBack = !!opts.forceBack;
+	            const isPassport = idTypeSelect && idTypeSelect.value === 'passport';
+	            // Robustness: if ID type is misclassified as passport by the scanner, we still want to fetch back
+	            // when the user explicitly asks to show images (forceBack=true).
+	            const shouldFetchBack = forceBack || !isPassport;
+		        console.log('[FETCH_IMAGES] Starting image fetch. ID Type:', idTypeSelect?.value, 'maxAttempts=', maxAttempts, 'forceBack=', forceBack);
+
+	        async function fetchJson(url) {
+	            try {
+	                const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+	                const ct = (r.headers.get('content-type') || '').toLowerCase();
+	                if (ct.includes('application/json')) {
+	                    const j = await r.json().catch(() => null);
+	                    if (j && typeof j === 'object') return { ...j, _http_status: r.status };
+	                    return { success: false, error: 'Invalid JSON response', _http_status: r.status };
+	                }
+	                const text = await r.text().catch(() => '');
+	                return {
+	                    success: false,
+	                    error: `Non-JSON response (HTTP ${r.status})`,
+	                    _http_status: r.status,
+	                    _content_type: ct,
+	                    _body: (text || '').slice(0, 200),
+	                };
+	            } catch (err) {
+	                return { success: false, error: err && err.message ? err.message : String(err) };
+	            }
+	        }
+
+		        async function attemptOnce(attemptNo) {
+		            // IMPORTANT: fetch sequentially to avoid MDB/ODBC locking when two requests hit the scanner DB at once.
+		            const front = await fetchJson(`${scanImageUrl}?kind=general`);
+		            const back = shouldFetchBack ? await fetchJson(`${scanImageUrl}?kind=general_back`) : null;
+	            console.log('[FETCH_IMAGES] Attempt', attemptNo, 'Front response:', front);
+	            console.log('[FETCH_IMAGES] Attempt', attemptNo, 'Back response:', back);
+
+	            let ok = false;
+	            const frontField = document.getElementById('id_id_image_front');
+	            const backField = document.getElementById('id_id_image_back');
+	            const frontPlaceholder = document.getElementById('scan-image-front-placeholder');
+	            const backPlaceholder = document.getElementById('scan-image-back-placeholder');
+
+	            // Handle front image
+	            const frontOk = !!(front && front.success && front.data && front.mime);
+	            if (frontOk && scanImageFront) {
+	                const frontSrc = `data:${front.mime};base64,${front.data}`;
+	                scanImageFront.src = frontSrc;
+	                scanImageFront.style.display = 'block';
+	                if (frontPlaceholder) frontPlaceholder.style.display = 'none';
+	                if (frontField) frontField.value = frontSrc;
+	                ok = true;
+	            } else {
+	                if (scanImageFront) scanImageFront.style.display = 'none';
+		                if (frontPlaceholder) {
+		                    // Show a more useful hint than only "No Image"
+		                    const msg = (front && (front.error || front._body)) ? (front.error || front._body) : '{% trans "لا توجد صورة | No Image" %}';
+		                    frontPlaceholder.textContent = msg;
+		                    frontPlaceholder.style.display = 'block';
+		                }
+	            }
+
+		            // Handle back image
+		            const backOk = !!(shouldFetchBack && back && back.success && back.data && back.mime);
+	            if (backOk && scanImageBack) {
+	                const backSrc = `data:${back.mime};base64,${back.data}`;
+	                scanImageBack.src = backSrc;
+	                scanImageBack.style.display = 'block';
+	                if (backPlaceholder) backPlaceholder.style.display = 'none';
+	                if (backField) backField.value = backSrc;
+	                ok = true;
+		            } else if (shouldFetchBack) {
+	                if (scanImageBack) scanImageBack.style.display = 'none';
+		                if (backPlaceholder) {
+		                    const msg = (back && (back.error || back._body)) ? (back.error || back._body) : '{% trans "لا توجد صورة | No Image" %}';
+		                    backPlaceholder.textContent = msg;
+		                    backPlaceholder.style.display = 'block';
+		                }
+	            }
+
+		            // Clear back image for passports (unless we forced fetching back)
+		            if (isPassport && !forceBack) {
+	                if (scanImageBack) scanImageBack.style.display = 'none';
+	                if (backPlaceholder) backPlaceholder.style.display = 'block';
+	                if (backField) backField.value = '';
+	            }
+
+	            // Show wrapper if at least one image loaded
+	            if (ok && scanImageWrapper) {
+	                scanImageWrapper.style.display = 'block';
+	            }
+
+	            // Retry logic: if we got front but back is still missing, the scanner might still be writing the back file.
+		            const needBack = shouldFetchBack;
+		            const shouldRetry = needBack && frontOk && !backOk;
+	            return { ok, front, back, frontOk, backOk, shouldRetry };
+	        }
+
+	        // Try multiple times to avoid the "race" where back image arrives a bit later.
+	        return new Promise(resolve => {
+	            let attemptNo = 1;
+	            const run = () => {
+	                attemptOnce(attemptNo)
+	                    .then(result => {
+	                        if (result.shouldRetry && attemptNo < maxAttempts) {
+	                            attemptNo += 1;
+	                            setTimeout(run, delayMs);
+	                            return;
+	                        }
+	                        resolve({ ok: result.ok, front: result.front, back: result.back, frontOk: result.frontOk, backOk: result.backOk });
+	                    })
+	                    .catch(err => {
+	                        console.error('[FETCH_IMAGES] attempt error:', err);
+	                        resolve({ ok: false });
+	                    });
+	            };
+	            run();
+	        });
+    }
+
+    function updateScanStamp(stamp) {
+        if (!stamp) return;
+        scanLastStamp = stamp;
+        localStorage.setItem('scanLastStamp', stamp);
+    }
+
+    function requestScanData(params) {
+        const qs = new URLSearchParams(params || {}).toString();
+        const url = qs ? `${scanImportUrl}?${qs}` : scanImportUrl;
+        return fetch(url, { credentials: 'same-origin' }).then(async (r) => {
+            const contentType = r.headers.get('content-type') || '';
+            if (contentType.includes('application/json')) {
+                return r.json();
+            }
+            const text = await r.text();
+            return { success: false, error: text || 'Unexpected response' };
+        });
+    }
+
+    function stopScanPolling() {
+        if (scanPollTimer) clearInterval(scanPollTimer);
+        if (scanPollTimeout) clearTimeout(scanPollTimeout);
+        scanPollTimer = null;
+        scanPollTimeout = null;
+    }
+
+    function handleScanResult(data) {
+        if (!data || !data.success) {
+            setScanStatus(data && data.error ? data.error : '{% trans "تعذر الاتصال بالقارئ" %}');
+            return false;
+        }
+        if (data.stamp) updateScanStamp(data.stamp);
+        if (data.has_new && data.guest) {
+            fillGuestFromScan(data.guest);
+	            fetchLatestImages({ forceBack: true });
+            setScanStatus('{% trans "تم استيراد بيانات جديدة" %}');
+            stopScanPolling();
+            return true;
+        }
+        setScanStatus('{% trans "لا توجد بيانات جديدة" %}');
+        return false;
+    }
+
+    function startScanPolling() {
+        stopScanPolling();
+        setScanStatus('{% trans "بانتظار القارئ..." %}');
+        scanPollTimer = setInterval(() => {
+            requestScanData({ since: scanLastStamp || '' })
+                .then(handleScanResult)
+                .catch(() => setScanStatus('{% trans "تعذر الاتصال بالقارئ" %}'));
+        }, 2000);
+        scanPollTimeout = setTimeout(() => {
+            stopScanPolling();
+            setScanStatus('{% trans "انتهى الانتظار" %}');
+        }, 20000);
+    }
+
+    // hide results when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!guestResultsDiv) return;
+        if (!guestResultsDiv.contains(e.target) && e.target !== nameInput) {
+            hideGuestResults();
+        }
+        if (phoneSuggestions && !phoneSuggestions.contains(e.target) && e.target !== phoneInput) {
+            hideSuggestions(phoneSuggestions);
+        }
+        if (idSuggestions && !idSuggestions.contains(e.target) && e.target !== idNumberInput) {
+            hideSuggestions(idSuggestions);
+        }
+    });
+
+    if (idNumberInput) {
+        const searchByIdInput = debounce(function() {
+            const idNumber = normalizeDigits(this.value.trim());
+            if (this.value.trim() !== idNumber) this.value = idNumber;
+            if (!idNumber) { hideSuggestions(idSuggestions); return; }
+            fetch(`${guestSearchUrl}?id_number=${encodeURIComponent(idNumber)}`)
+                .then(response => response.json())
+                .then(data => {
+                        if (data.found && Array.isArray(data.results) && data.results.length > 0) {
+                            renderSuggestions(idSuggestions, data.results, '{% trans "اقتراحات رقم الهوية | ID Suggestions" %}');
+                        } else {
+                            hideSuggestions(idSuggestions);
+                        }
+                })
+                .catch(error => console.log('Guest not found or error:', error));
+        }, 400);
+
+        idNumberInput.addEventListener('input', searchByIdInput);
+        idNumberInput.addEventListener('blur', function() {
+            // run immediate search on blur
+            const idNumber = normalizeDigits(this.value.trim());
+            if (this.value.trim() !== idNumber) this.value = idNumber;
+            if (!idNumber) { hideSuggestions(idSuggestions); return; }
+            fetch(`${guestSearchUrl}?id_number=${encodeURIComponent(idNumber)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.found && Array.isArray(data.results) && data.results.length > 0) {
+                        renderSuggestions(idSuggestions, data.results, '{% trans "اقتراحات رقم الهوية | ID Suggestions" %}');
+                    }
+                })
+                .catch(error => console.log('Guest not found or error:', error));
+        });
+    }
+
+    // Search by phone while typing and on blur
+    if (phoneInput) {
+        const searchByPhoneInput = debounce(function() {
+            const phone = normalizeDigits(this.value.trim());
+            if (this.value.trim() !== phone) this.value = phone;
+            if (!phone) { hideSuggestions(phoneSuggestions); return; }
+            fetch(`${guestSearchUrl}?phone=${encodeURIComponent(phone)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.found && Array.isArray(data.results) && data.results.length > 0) {
+                        renderSuggestions(phoneSuggestions, data.results, '{% trans "اقتراحات رقم الهاتف | Phone Suggestions" %}');
+                    } else {
+                        hideSuggestions(phoneSuggestions);
+                    }
+                })
+                .catch(error => console.log('Guest not found or error:', error));
+        }, 400);
+
+        phoneInput.addEventListener('input', searchByPhoneInput);
+        phoneInput.addEventListener('blur', function() {
+            const phone = normalizeDigits(this.value.trim());
+            if (this.value.trim() !== phone) this.value = phone;
+            if (!phone) { hideSuggestions(phoneSuggestions); return; }
+            fetch(`${guestSearchUrl}?phone=${encodeURIComponent(phone)}`)
+                .then(response => response.json())
+                .then(data => {
+                        if (data.found && Array.isArray(data.results) && data.results.length > 0) {
+                            renderSuggestions(phoneSuggestions, data.results, '{% trans "اقتراحات رقم الهاتف | Phone Suggestions" %}');
+                    }
+                })
+                .catch(error => console.log('Guest not found or error:', error));
+        });
+    }
+
+    // Search by name while typing (debounced)
+    if (nameInput) {
+        const searchByName = debounce(function() {
+            const q = this.value.trim();
+            if (q.length < 1) return; // allow searching for any substring (min 1 char)
+
+            fetch(`${guestSearchUrl}?name=${encodeURIComponent(q)}`)
+                .then(response => response.json())
+                .then(data => {
+                        if (data.found && Array.isArray(data.results) && data.results.length > 0) {
+                            // Do not auto-select; always show selectable results
+                            renderGuestResults(data.results);
+                        } else {
+                            hideGuestResults();
+                        }
+                    })
+                .catch(err => console.log('Name search error', err));
+        }, 400);
+
+        nameInput.addEventListener('input', searchByName);
+        nameInput.addEventListener('blur', function() { searchByName.call(this); });
+    }
+
+    function showMessage(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        alertDiv.style.cssText = 'top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; min-width: 300px;';
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 3000);
+    }
+
+    // Initialize scan stamp to avoid old data
+    requestScanData({ init: '1' })
+        .then(data => {
+            if (data && data.success && data.stamp) {
+                updateScanStamp(data.stamp);
+            }
+        })
+        .catch(() => {});
+
+    if (scanImportBtn) {
+        scanImportBtn.addEventListener('click', function() {
+            startScanPolling();
+            requestScanData({ since: scanLastStamp || '' })
+                .then(handleScanResult)
+                .catch(() => setScanStatus('{% trans "تعذر الاتصال بالقارئ" %}'));
+        });
+    }
+
+    if (scanImageBtn) {
+        scanImageBtn.addEventListener('click', function() {
+            setScanStatus('{% trans "جارٍ تحميل الصور..." %}');
+	            fetchLatestImages({ forceBack: true }).then(result => {
+	                const isPassport = idTypeSelect && idTypeSelect.value === 'passport';
+		                if (result && result.frontOk && !result.backOk) {
+	                    const errMsg = (result.back && (result.back.error || result.back._body)) ? (result.back.error || result.back._body) : '{% trans "لا توجد صورة" %}';
+	                    setScanStatus(`{% trans "تم تحميل الوجه الأمامي فقط" %} - Back: ${errMsg}`);
+	                } else if (result && result.ok) {
+	                    setScanStatus('{% trans "تم تحميل الصور" %}');
+	                } else {
+	                    const errMsg = result && (result.error || (result.front && result.front.error) || (result.back && result.back.error));
+	                    setScanStatus(errMsg || '{% trans "لا توجد صور حالياً" %}');
+	                }
+            });
+        });
+    }
+
+    // Auto-calculate issue date when expiry date changes
+    if (expiryDateInput) {
+        expiryDateInput.addEventListener('change', function() {
+            const expiryDate = this.value;
+            const idType = idTypeSelect ? idTypeSelect.value : 'national_id';
+            const nationality = nationalitySelect ? nationalitySelect.value : '';
+
+            if (expiryDate) {
+                const calculatedIssueDate = calculateIssueDate(expiryDate, idType, nationality);
+                if (calculatedIssueDate && issueDateInput) {
+                    issueDateInput.value = calculatedIssueDate;
+                }
+            }
+        });
+    }
+
+    // Also recalculate when ID type changes
+    if (idTypeSelect) {
+        idTypeSelect.addEventListener('change', function() {
+            const expiryDate = expiryDateInput ? expiryDateInput.value : '';
+            const idType = this.value;
+            const nationality = nationalitySelect ? nationalitySelect.value : '';
+
+            if (expiryDate) {
+                const calculatedIssueDate = calculateIssueDate(expiryDate, idType, nationality);
+                if (calculatedIssueDate && issueDateInput) {
+                    issueDateInput.value = calculatedIssueDate;
+                }
+            }
+        });
+    }
+
+    // Also recalculate when nationality changes
+    if (nationalitySelect) {
+        nationalitySelect.addEventListener('change', function() {
+            const expiryDate = expiryDateInput ? expiryDateInput.value : '';
+            const idType = idTypeSelect ? idTypeSelect.value : 'national_id';
+            const nationality = this.value;
+
+            if (expiryDate) {
+                const calculatedIssueDate = calculateIssueDate(expiryDate, idType, nationality);
+                if (calculatedIssueDate && issueDateInput) {
+                    issueDateInput.value = calculatedIssueDate;
+                }
+            }
+        });
+    }
+});
+</script>
+
+<style>
+    /* Smaller font sizes for the reservation form */
+    .card-body .form-label {
+        font-size: 0.85rem !important;
+        font-weight: 500;
+        margin-bottom: 0.4rem;
+    }
+    
+    .card-body .form-control {
+        font-size: 0.85rem !important;
+        padding: 0.4rem 0.75rem;
+    }
+    
+    .card-body .form-select {
+        font-size: 0.85rem !important;
+        padding: 0.4rem 0.75rem;
+    }
+    
+    .card-body .input-group-text {
+        font-size: 0.8rem !important;
+        padding: 0.4rem 0.75rem;
+    }
+    
+    .card-body .btn {
+        font-size: 0.85rem !important;
+    }
+    
+    .card-body .text-muted {
+        font-size: 0.8rem !important;
+    }
+    
+    .card-body .invalid-feedback {
+        font-size: 0.8rem !important;
+    }
+    
+    /* Equal columns with name 15% wider */
+    .equal-col {
+        flex: 0 0 24.1% !important;
+        max-width: 24.1% !important;
+    }
+
+    .phone-col {
+        flex: 0 0 16.1% !important; /* matches 24.1% * (8/12) */
+        max-width: 16.1% !important;
+    }
+
+    .guest-name-col {
+        flex: 0 0 27.7% !important; /* 24.1% * 1.15 ≈ 27.7% */
+        max-width: 27.7% !important;
+    }
+    
+    /* Enhanced autocomplete suggestions styling */
+    .autocomplete-suggestions {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: white;
+        border: 2px solid #007bff;
+        border-radius: 8px;
+        max-height: 300px;
+        overflow-y: auto;
+        z-index: 1000;
+        display: none;
+        box-shadow: 0 8px 16px rgba(0, 123, 255, 0.2);
+        margin-top: 5px;
+    }
+
+    .autocomplete-header {
+        padding: 10px 12px;
+        background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+        color: white;
+        font-weight: 600;
+        font-size: 0.9em;
+        border-bottom: 2px solid #0056b3;
+        position: sticky;
+        top: 0;
+        z-index: 1001;
+    }
+
+    .autocomplete-header i {
+        margin-left: 5px;
+    }
+
+    .autocomplete-item {
+        padding: 12px;
+        cursor: pointer;
+        border-bottom: 1px solid #f0f0f0;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .autocomplete-item:hover {
+        background: linear-gradient(to right, #f8f9ff, #ffffff);
+        border-right: 3px solid #007bff;
+        transform: translateX(-3px);
+    }
+
+    .autocomplete-item:last-child {
+        border-bottom: none;
+    }
+
+    .autocomplete-item strong {
+        color: #1a1a1a;
+        font-size: 1em;
+    }
+
+    .autocomplete-item small {
+        color: #666;
+        display: block;
+        margin-top: 3px;
+    }
+
+    .autocomplete-item small i {
+        margin-left: 5px;
+        color: #007bff;
+    }
+
+    .autocomplete-item .badge {
+        font-size: 0.75em;
+        padding: 4px 8px;
+        background: #007bff;
+        color: white;
+        border-radius: 12px;
+    }
+
+    .autocomplete-item.text-success {
+        background-color: #d4edda;
+        color: #155724;
+        border-color: #c3e6cb;
+        text-align: center;
+        font-weight: 600;
+    }
+
+    /* Scan preview images - grayscale to save ink */
+    .scan-preview-image {
+        filter: grayscale(100%) brightness(0.95) contrast(0.9);
+    }
+
+    /* Print styles for scan images */
+    @media print {
+        .scan-preview-image {
+            filter: grayscale(100%) brightness(0.95) contrast(0.9) !important;
+        }
+    }
+</style>
+
+{% endblock %}
+

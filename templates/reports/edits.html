@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "سجل التعديلات" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-history me-2"></i>{% trans "سجل التعديلات | Edit Log" %}</h3>
+                <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-home me-2"></i>{% trans "لوحة التحكم | Dashboard" %}
+                </a>
+                <a href="{% url 'reports:index' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3 align-items-end">
+                        <div class="col-md-2">
+                            <label class="form-label">{% trans "النوع" %}</label>
+                            <select class="form-select" name="type">
+                                <option value="">{% trans "الكل" %}</option>
+                                <option value="فاتورة" {% if type_filter == 'فاتورة' %}selected{% endif %}>{% trans "فاتورة" %}</option>
+                                <option value="حجز" {% if type_filter == 'حجز' %}selected{% endif %}>{% trans "حجز" %}</option>
+                                <option value="مصروف" {% if type_filter == 'مصروف' %}selected{% endif %}>{% trans "مصروف" %}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">{% trans "من تاريخ" %}</label>
+                            <input type="date" class="form-control" name="start_date" value="{{ start_date }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">{% trans "إلى تاريخ" %}</label>
+                            <input type="date" class="form-control" name="end_date" value="{{ end_date }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">{% trans "المستخدم" %}</label>
+                            <input type="text" class="form-control" name="user" value="{{ user_filter }}" placeholder="{% trans 'اسم المستخدم' %}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">{% trans "بحث" %}</label>
+                            <input type="text" class="form-control" name="q" value="{{ q }}" placeholder="{% trans 'رقم / ملاحظة' %}">
+                        </div>
+                        <div class="col-md-1 d-grid">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                        <div class="col-12 d-flex justify-content-end">
+                            <button type="submit" name="export" value="csv" class="btn btn-outline-success">
+                                <i class="fas fa-file-csv me-2"></i>{% trans "تصدير CSV" %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>{% trans "النوع" %}</th>
+                                    <th>{% trans "المرجع" %}</th>
+                                    <th>{% trans "التاريخ" %}</th>
+                                    <th>{% trans "المستخدم" %}</th>
+                                    <th>{% trans "تفاصيل التعديل" %}</th>
+                                    <th>{% trans "الإجراء" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for entry in entries %}
+                                <tr>
+                                    <td><span class="badge bg-info">{{ entry.type }}</span></td>
+                                    <td><strong>{{ entry.ref }}</strong></td>
+                                    <td>{{ entry.date|date:"Y-m-d H:i" }}</td>
+                                    <td>{{ entry.user|default:"-" }}</td>
+                                    <td style="min-width: 260px; white-space: normal;">{{ entry.note|default:"-" }}</td>
+                                    <td>
+                                        {% if entry.link %}
+                                            <a class="btn btn-sm btn-primary" href="{% url entry.link.0 entry.link.1 %}">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center">
+                                        <div class="alert alert-info mb-0">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            {% trans "لا توجد تعديلات" %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

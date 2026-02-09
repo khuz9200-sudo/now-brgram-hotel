@@ -1,0 +1,848 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load i18n bilingual_tags %}
+
+{% block title %}لوحة التحكم | Dashboard - نظام إدارة الفندق{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3><i class="fas fa-tachometer-alt"></i> لوحة التحكم | Dashboard</h3>
+        <div>
+			{% if request.user.has_permission.manage_reservations %}
+			<a href="{% url 'reservations:create' %}?next={% url 'core:dashboard' %}" class="btn btn-primary btn-lg me-2">
+                <i class="fas fa-calendar-plus me-2"></i>حجز جديد | New Reservation
+            </a>
+            {% endif %}
+            <span class="text-muted">
+                <i class="fas fa-calendar"></i>
+                {{ today|date:"Y-m-d" }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Quick Access Icons -->
+    <div class="quick-icons mb-4">
+        {% if request.user.has_permission.manage_reservations %}
+        <a href="{% url 'reservations:list' %}" class="card text-center p-2 text-decoration-none quick-card">
+            <i class="fas fa-calendar-check text-primary mb-1 quick-icon"></i>
+            <div class="fw-bold">الحجوزات</div>
+            <small class="text-muted">Reservations</small>
+        </a>
+        {% endif %}
+
+        {% if request.user.has_permission.manage_guests %}
+        <a href="{% url 'guests:list' %}" class="card text-center p-2 text-decoration-none quick-card">
+            <i class="fas fa-users text-primary mb-1 quick-icon"></i>
+            <div class="fw-bold">النزلاء</div>
+            <small class="text-muted">Guests</small>
+        </a>
+        {% endif %}
+
+        <a href="{% url 'core:rooms' %}" class="card text-center p-2 text-decoration-none quick-card">
+            <i class="fas fa-bed text-primary mb-1 quick-icon"></i>
+            <div class="fw-bold">الغرف</div>
+            <small class="text-muted">Rooms</small>
+        </a>
+
+        {% if request.user.has_permission.manage_invoices %}
+        <a href="{% url 'invoices:list' %}" class="card text-center p-2 text-decoration-none quick-card">
+            <i class="fas fa-file-invoice text-primary mb-1 quick-icon"></i>
+            <div class="fw-bold">الفواتير</div>
+            <small class="text-muted">Invoices</small>
+        </a>
+        {% endif %}
+
+        {% if request.user.has_permission.manage_expenses %}
+        <a href="{% url 'expenses:list' %}" class="card text-center p-2 text-decoration-none quick-card">
+                <i class="fas fa-money-bill-wave text-primary mb-1 quick-icon"></i>
+            <div class="fw-bold">المصاريف</div>
+            <small class="text-muted">Expenses</small>
+        </a>
+        {% endif %}
+
+        {% if request.user.has_permission.view_reports %}
+        <a href="{% url 'reports:index' %}" class="card text-center p-2 text-decoration-none quick-card">
+            <i class="fas fa-chart-bar text-primary mb-1 quick-icon"></i>
+            <div class="fw-bold">التقارير</div>
+            <small class="text-muted">Reports</small>
+        </a>
+        {% endif %}
+
+        {% if request.user.has_permission.manage_settings %}
+        <a href="{% url 'core:settings' %}" class="card text-center p-2 text-decoration-none quick-card">
+            <i class="fas fa-cog text-primary mb-1 quick-icon"></i>
+            <div class="fw-bold">الإعدادات</div>
+            <small class="text-muted">Settings</small>
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="stat-card info">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1">إجمالي الغرف | Total Rooms</h6>
+                        <h3 class="mb-0">{{ total_rooms }}</h3>
+                    </div>
+                    <div>
+                        <i class="fas fa-bed fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="stat-card success">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1">الغرف المتاحة | Available Rooms</h6>
+                        <h3 class="mb-0">{{ available_rooms }}</h3>
+                    </div>
+                    <div>
+                        <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="stat-card warning">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1">الغرف المشغولة | Occupied Rooms</h6>
+                        <h3 class="mb-0">{{ occupied_rooms }}</h3>
+                    </div>
+                    <div>
+                        <i class="fas fa-user-check fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="stat-card danger">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1">الحجوزات النشطة | Active Reservations</h6>
+                        <h3 class="mb-0">{{ active_reservations }}</h3>
+                    </div>
+                    <div>
+                        <i class="fas fa-calendar-check fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+	{% if show_checkout_alerts and checkout_alerts %}
+	<!-- Checkout alert (12:00) + optional late-charge action (after 15:00) -->
+	<div class="row mb-3">
+	    <div class="col-12">
+	        <div class="alert alert-warning border shadow-sm mb-0">
+	            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+	                <div class="fw-bold">
+	                    <i class="fas fa-bell me-2"></i>
+	                    تنبيه خروج | Checkout Alert
+	                </div>
+	                <div class="text-muted small">
+	                    وقت الخروج الرسمي: 1:00 PM | Official checkout: 1:00 PM
+	                </div>
+	            </div>
+	            <div class="table-responsive mt-2">
+	                <table class="table table-sm align-middle mb-0">
+	                    <thead>
+	                        <tr>
+	                            <th>الغرفة | Room</th>
+	                            <th>النزيل | Guest</th>
+	                            <th class="text-nowrap">إجراء | Action</th>
+	                        </tr>
+	                    </thead>
+	                    <tbody>
+	                        {% for r in checkout_alerts %}
+	                            <tr class="{% if r.has_unpaid_invoices %}unpaid-row{% endif %}">
+	                                <td class="fw-bold">{{ r.room }}</td>
+	                                <td>
+	                                    {% bilingual_attr r.guest "name" %}
+	                                    {% if r.has_unpaid_invoices %}
+	                                        <span class="badge unpaid-badge ms-2">غير مدفوع</span>
+		                                        {% if user.is_superuser and r.unpaid_today_invoice_id %}
+		                                            <a href="{% url 'invoices:settle' r.unpaid_today_invoice_id %}?next={% url 'core:dashboard' %}" class="btn btn-sm btn-success ms-2 py-0 px-2" title="دفع">
+		                                                دفع
+		                                            </a>
+		                                        {% endif %}
+	                                    {% endif %}
+	                                </td>
+	                                <td class="text-nowrap">
+	                                    <a href="{% url 'reservations:renew' r.id %}?next={% url 'core:dashboard' %}" class="btn btn-sm btn-outline-primary" title="تجديد | Renew" target="_blank" rel="noopener">
+	                                        <i class="fas fa-rotate-right me-1"></i>تجديد | Renew
+	                                    </a>
+	                                    <a href="{% url 'core:checkout' r.id %}?next={% url 'core:dashboard' %}" class="btn btn-sm btn-outline-dark ms-1" title="تسجيل خروج | Check-out" target="_blank" rel="noopener">
+	                                        <i class="fas fa-sign-out-alt"></i>
+	                                    </a>
+	                                    {% if show_late_charge_actions %}
+	                                        {% if r.has_late_charge_today %}
+	                                            <span class="badge bg-secondary ms-1">تم احتساب التأخير | Late charged</span>
+	                                        {% else %}
+	                                            <a href="{% url 'reservations:late_charge' r.id %}?next={% url 'core:dashboard' %}" class="btn btn-sm btn-outline-danger ms-1" title="رسوم تأخير | Late charge" target="_blank" rel="noopener">
+	                                                رسوم تأخير | Late
+	                                            </a>
+	                                        {% endif %}
+	                                    {% endif %}
+	                                </td>
+	                            </tr>
+	                        {% endfor %}
+	                    </tbody>
+	                </table>
+	            </div>
+	        </div>
+	    </div>
+	</div>
+	{% endif %}
+
+    <!-- Rooms Quick Access -->
+    <div class="row mb-4">
+        <div class="col-12">
+	            <div class="card rooms-quick-card">
+	                <div class="card-header rooms-quick-header">
+                    <i class="fas fa-door-open"></i> الغرف | Rooms
+                </div>
+		                <div class="card-body rooms-quick-body">
+	                    <div class="row g-0 room-tiles-row">
+	                        {% for room in rooms %}
+		                        <div class="col-4 col-md-3 col-lg-2 col-xl-2 col-xxl-1">
+		                            <div class="ratio ratio-1x1 room-tile-slot">
+				                            <div class="card room-tile text-white {% if room.status == 'available' %}border-success bg-success{% elif room.status == 'occupied' %}border-primary bg-primary{% elif room.status == 'cleaning' %}border-dark bg-dark{% elif room.status == 'maintenance' %}border-warning bg-warning{% else %}border-info bg-info{% endif %}"{% if room.status == 'available' %} data-checkin-url="{% url 'reservations:create' %}?room={{ room.id }}&next={% url 'core:dashboard' %}"{% endif %}>
+		                                <div class="card-body room-tile-body p-1">
+		                                    <div class="room-tile-number">{{ room.room_number }}</div>
+		                                    <div class="room-tile-status">
+		                                        {% if room.status == 'available' %}متاح | Available
+		                                        {% elif room.status == 'occupied' %}مشغول | Occupied
+		                                        {% elif room.status == 'cleaning' %}قيد التنظيف | Cleaning
+		                                        {% elif room.status == 'maintenance' %}صيانة | Maintenance
+		                                        {% else %}محجوز | Reserved{% endif %}
+		                                    </div>
+		                                </div>
+
+							<div class="card-footer room-tile-footer bg-transparent border-0 py-1 px-1">
+								<div class="d-flex gap-1 flex-wrap">
+										{% if room.status == 'available' %}
+											<a href="{% url 'reservations:create' %}?room={{ room.id }}&next={% url 'core:dashboard' %}" class="btn btn-sm btn-outline-light flex-grow-1 room-tile-btn" title="تسجيل دخول | Check-in">
+		                                                <i class="fas fa-sign-in-alt"></i>
+		                                            </a>
+		                                        {% elif room.status == 'occupied' %}
+		                                            {% with reservation=room.get_current_reservation %}
+	                                                {% if reservation %}
+													{% if show_checkout_alerts and reservation.check_out == today %}
+														<span class="badge bg-warning text-dark w-100 room-tile-alert-badge">تنبيه خروج اليوم (1:00 PM) | Checkout today</span>
+													{% endif %}
+													{% if show_late_charge_actions and reservation.check_out == today %}
+														<span class="badge bg-danger w-100 room-tile-alert-badge">بعد 3:00 PM: رسوم تأخير | Late charge</span>
+													{% endif %}
+			                                                    <a href="{% url 'reservations:renew' reservation.id %}?next={% url 'core:dashboard' %}" class="btn btn-sm btn-outline-light flex-grow-1 room-tile-btn" title="تجديد | Renew" target="_blank" rel="noopener">
+				                                                    <i class="fas fa-rotate-right me-1"></i>
+				                                                    <span class="room-tile-btn-text">تجديد | Renew</span>
+				                                                </a>
+                                                    <a href="{% url 'core:checkout' reservation.id %}?next={% url 'core:dashboard' %}" class="btn btn-sm btn-outline-light flex-grow-1 checkout-btn room-tile-btn" title="تسجيل خروج | Check-out" data-room-id="{{ room.id }}" target="_blank" rel="noopener">
+		                                                    <i class="fas fa-sign-out-alt"></i>
+		                                                </a>
+	                                                {% endif %}
+	                                            {% endwith %}
+	                                        {% elif room.status == 'cleaning' %}
+											<a href="{% url 'core:mark_cleaned' room.id %}?next={% url 'core:dashboard' %}" class="btn btn-sm btn-outline-light flex-grow-1 room-tile-btn" title="تم التنظيف | Cleaning Done">
+		                                                <i class="fas fa-check"></i>
+		                                            </a>
+	                                        {% endif %}
+		                                    </div>
+		                                </div>
+		                            </div>
+		                            </div>
+	                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+	    <!-- Recent Activity -->
+	    <div class="row">
+		        <div class="col-12 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-clock"></i> الحجوزات الأخيرة | Recent Reservations
+                </div>
+                <div class="card-body">
+                    <form method="get" class="row g-2 align-items-end mb-3">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label mb-1">الفترة | Period</label>
+                            <select name="period" class="form-select">
+                                <option value="">الكل | All</option>
+                                <option value="day" {% if selected_period == 'day' %}selected{% endif %}>اليوم | Day</option>
+                                <option value="week" {% if selected_period == 'week' %}selected{% endif %}>الأسبوع | Week</option>
+                                <option value="month" {% if selected_period == 'month' %}selected{% endif %}>الشهر | Month</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label mb-1">التاريخ | Date</label>
+                            <input type="date" name="date" value="{{ selected_date }}" class="form-control">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="form-check mt-4">
+                                <input class="form-check-input" type="checkbox" name="only_invoices" id="only_invoices" value="1" {% if only_invoices %}checked{% endif %}>
+                                <label class="form-check-label" for="only_invoices">فقط الفواتير | Invoices Only</label>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">بحث</button>
+                        </div>
+                    </form>
+	                    <div class="table-responsive">
+	                        <table class="table table-hover align-middle recent-reservations-table">
+                            <thead>
+                                <tr>
+	                                    <th>
+	                                        <span class="th-label">
+	                                            <i class="fas fa-user th-icon"></i>
+	                                            <span>النزيل | Guest</span>
+	                                        </span>
+	                                    </th>
+	                                    <th>
+	                                        <span class="th-label">
+	                                            <i class="fas fa-bed th-icon"></i>
+	                                            <span>الغرفة | Room</span>
+	                                        </span>
+	                                    </th>
+	                                    <th>
+	                                        <span class="th-label">
+	                                            <i class="fas fa-sign-in-alt th-icon"></i>
+	                                            <span>الدخول | Check-in</span>
+	                                        </span>
+	                                    </th>
+                                        <th>
+                                            <span class="th-label">
+                                                <i class="fas fa-sign-out-alt th-icon"></i>
+                                                <span>الخروج | Check-out</span>
+                                            </span>
+                                        </th>
+	                                    <th>
+	                                        <span class="th-label">
+	                                            <i class="fas fa-credit-card th-icon"></i>
+	                                            <span>طريقة الدفع | Payment</span>
+	                                        </span>
+	                                    </th>
+	                                    <th>
+	                                        <span class="th-label">
+	                                            <i class="fas fa-tag th-icon"></i>
+	                                            <span>المبلغ | Amount</span>
+	                                        </span>
+	                                    </th>
+	                                    <th>
+	                                        <span class="th-label">
+	                                            <i class="fas fa-calculator th-icon"></i>
+	                                            <span>الإجمالي | Total</span>
+	                                        </span>
+	                                    </th>
+                                        <th class="invoice-col">
+	                                        <span class="th-label">
+	                                            <i class="fas fa-file-invoice th-icon"></i>
+	                                            <span>الفاتورة | Invoice</span>
+	                                        </span>
+	                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+	                                {% for reservation in recent_reservations %}
+	                                {% with inv=reservation.invoices.all|first %}
+	                                                        <tr class="{% if reservation.has_unpaid_invoices %}unpaid-row{% endif %} {% if inv and inv.edit_logs.count %}modified-invoice-row{% endif %} {% if inv.hotel_choice == 'hotel2' %}hotel2-row-dark{% endif %}">
+                                    <td class="guest-name">{% bilingual_attr reservation.guest "name" %}</td>
+                                    <td class="room-name">{{ reservation.room }}</td>
+                                    <td class="check-in-time">
+                                        {% with d=reservation.check_in|date:"Y-m-d" t=reservation.check_in|time:"H:i" %}
+                                            {% if d %}
+                                                <span>{{ d }}</span>
+                                                <span class="text-muted ms-1">{% if t %}{{ t }}{% else %}-{% endif %}</span>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        {% endwith %}
+                                    </td>
+                                    <td class="check-out-time">
+                                        {% if reservation.actual_check_out %}
+                                            {% with d=reservation.actual_check_out|date:"Y-m-d" t=reservation.actual_check_out|date:"H:i" %}
+                                                <span>{{ d }}</span>
+                                                <span class="text-muted ms-1">{% if t %}{{ t }}{% else %}-{% endif %}</span>
+                                            {% endwith %}
+                                        {% elif reservation.check_out %}
+                                            {% with d=reservation.check_out|date:"Y-m-d" %}
+                                                <span>{{ d }}</span>
+                                                <span class="text-muted ms-1">-</span>
+                                            {% endwith %}
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">
+                                            {{ reservation.get_payment_method_display }}
+                                        </span>
+                                    </td>
+                                    <td class="amount">
+                                        <span>{{ reservation.price_per_day|floatformat:2 }} ر.ع | OMR</span>
+                                    </td>
+                                    <td class="total-amount">
+                                        <strong>{{ reservation.total_amount }} ر.ع | OMR</strong>
+                                    </td>
+	                                        <td class="invoice-col">
+                                        {% if inv %}
+	                                            <div class="d-flex align-items-center flex-wrap gap-2 invoice-cell">
+	                                                <span class="badge hotel-pill {% if inv.hotel_choice == 'hotel2' %}hotel2-pill{% else %}hotel1-pill{% endif %}">{% if inv.hotel_choice == 'hotel2' %}فندق 2{% else %}فندق 1{% endif %}</span>
+	                                                <a class="badge invoice-number-badge {% if inv.edit_logs.count %}bg-orange{% else %}bg-primary{% endif %}" href="{% url 'invoices:detail' inv.pk %}?next={% url 'core:dashboard' %}">
+                                                    {{ inv.invoice_number }}
+                                                </a>
+		                                                {% if reservation.has_unpaid_invoices %}
+		                                                    <span class="badge unpaid-badge">غير مدفوع</span>
+		                                                    {% if user.is_superuser and reservation.unpaid_today_invoice_id %}
+		                                                        <a href="{% url 'invoices:settle' reservation.unpaid_today_invoice_id %}?next={% url 'core:dashboard' %}" class="btn btn-sm btn-success py-0 px-2" title="دفع">
+		                                                            دفع
+		                                                        </a>
+		                                                    {% endif %}
+		                                                {% else %}
+		                                                    <span class="badge bg-info">{{ inv.get_payment_method_display }}</span>
+		                                                    {% if inv.settled_from_unpaid %}
+		                                                        <span class="badge bg-success">مدفوع أجل</span>
+		                                                    {% endif %}
+		                                                {% endif %}
+	                                            </div>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endwith %}
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted">
+                                        لا توجد حجوزات حديثة | No recent reservations
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+	                                <style>
+			                                    /* Hotel 2 row highlight (comfortable light yellow) */
+	                                    tr.hotel2-row-dark > * {
+			                                        background-color: #fff8db !important;
+	                                    }
+	                                    tr.hotel2-row-dark:hover > * {
+			                                        background-color: #fff1b8 !important;
+	                                    }
+
+			                                    /* Recent reservations table: make headers/icons aligned & readable */
+                                                .recent-reservations-table {
+                                                    table-layout: fixed;
+                                                    width: 100%;
+                                                    direction: rtl;
+                                                }
+			                                    .recent-reservations-table th {
+			                                        white-space: nowrap;
+			                                        vertical-align: middle;
+                                                    text-align: center;
+			                                    }
+			                                    .recent-reservations-table td {
+			                                        vertical-align: middle;
+                                                    overflow: hidden;
+                                                    text-overflow: ellipsis;
+                                                    text-align: center;
+			                                    }
+                                                .recent-reservations-table th:nth-child(1),
+                                                .recent-reservations-table td:nth-child(1) {
+                                                    width: 16%;
+                                                }
+                                                .recent-reservations-table th:nth-child(2),
+                                                .recent-reservations-table td:nth-child(2) {
+                                                    width: 10%;
+                                                }
+                                                .recent-reservations-table th:nth-child(3),
+                                                .recent-reservations-table td:nth-child(3) {
+                                                    width: 12%;
+                                                }
+                                                .recent-reservations-table th:nth-child(4),
+                                                .recent-reservations-table td:nth-child(4) {
+                                                    width: 12%;
+                                                }
+                                                .recent-reservations-table th:nth-child(5),
+                                                .recent-reservations-table td:nth-child(5) {
+                                                    width: 12%;
+                                                }
+                                                .recent-reservations-table th:nth-child(6),
+                                                .recent-reservations-table td:nth-child(6) {
+                                                    width: 10%;
+                                                }
+                                                .recent-reservations-table th:nth-child(7),
+                                                .recent-reservations-table td:nth-child(7) {
+                                                    width: 10%;
+                                                }
+                                                .recent-reservations-table th:nth-child(8),
+                                                .recent-reservations-table td:nth-child(8) {
+                                                    width: 24%;
+                                                }
+
+			                                    .recent-reservations-table .th-label {
+			                                        display: inline-flex;
+			                                        align-items: center;
+			                                        gap: 0.25rem;
+			                                        line-height: 1.1;
+                                                    justify-content: center;
+                                                    width: 100%;
+                                                    white-space: nowrap;
+			                                    }
+			                                    .recent-reservations-table .th-icon {
+			                                        width: 1rem;
+			                                        text-align: center;
+			                                        font-size: 0.9rem;
+			                                        opacity: 0.75;
+			                                    }
+			                                    .recent-reservations-table .invoice-cell {
+                                                            justify-content: center;
+                                                            flex-wrap: nowrap !important;
+                                                    white-space: nowrap;
+        	                                        align-items: center;
+        	                                        gap: 0.35rem;
+			                                    }
+                                                .recent-reservations-table th.invoice-col,
+                                                .recent-reservations-table td.invoice-col {
+                                                    text-align: center;
+                                                    white-space: nowrap;
+        	                                        padding-right: 0.5rem;
+        	                                        padding-left: 0.5rem;
+                                                    min-width: 260px;
+                                                }
+                                                .recent-reservations-table .invoice-cell .badge,
+                                                .recent-reservations-table .invoice-cell .btn {
+                                                    white-space: nowrap;
+                                                }
+			                                    .invoice-number-badge {
+			                                        font-size: 0.95rem;
+			                                        font-weight: 800;
+			                                        padding: 0.42rem 0.62rem;
+			                                        letter-spacing: 0.2px;
+			                                    }
+                                                /* Emphasize guest names for clarity without changing sizes */
+                                                .recent-reservations-table td.guest-name {
+                                                    font-weight: 900;
+                                                    color: #000; /* solid black for maximum contrast */
+                                                    letter-spacing: 0.2px;
+                                                }
+                                                /* Emphasize check-in/out times and amount for clarity */
+                                                .recent-reservations-table td.check-in-time,
+                                                .recent-reservations-table td.check-out-time,
+                                                .recent-reservations-table td.amount,
+                                                .recent-reservations-table td.room-name,
+                                                .recent-reservations-table td.total-amount {
+                                                    font-weight: 900;
+                                                    color: #000;
+                                                    letter-spacing: 0.2px;
+                                                }
+	                                </style>
+    </div>
+
+	    <!-- Today's Summary (Merged) -->
+	    <div class="row mt-3">
+	        <div class="col-12 mb-2">
+	            <div class="card">
+	                <div class="card-header py-2">
+	                    <div class="d-flex align-items-center gap-2 flex-nowrap">
+	                        <div class="fw-bold text-nowrap flex-shrink-0">
+	                            <i class="fas fa-chart-line"></i> ملخص اليوم | Today's Summary
+	                        </div>
+	                        <div class="ms-auto d-flex align-items-center flex-nowrap gap-2 overflow-auto" style="max-width: 100%;">
+                                <!-- Removed duplicate Cash summary box -->
+                                <div class="border rounded px-2 py-1 bg-blue-summary fw-bold text-nowrap">
+                                    <span class="text-white">نقد | Cash:</span>
+                                    <span class="text-white fw-bold">{{ today_revenue_cash|floatformat:2 }}</span>
+                                    <span class="text-white">ر.ع</span>
+                                </div>
+                                <div class="border rounded px-2 py-1 bg-blue-summary fw-bold text-nowrap">
+                                    <span class="text-white">فيزا | Visa:</span>
+                                    <span class="text-white fw-bold">{{ today_revenue_visa|floatformat:2 }}</span>
+                                    <span class="text-white">ر.ع</span>
+                                </div>
+                                <div class="border rounded px-2 py-1 bg-blue-summary fw-bold text-nowrap">
+                                    <span class="text-white">تحويل | Bank:</span>
+                                    <span class="text-white fw-bold">{{ today_revenue_bank_transfer|floatformat:2 }}</span>
+                                    <span class="text-white">ر.ع</span>
+                                </div>
+                                <div class="border rounded px-2 py-1 bg-blue-summary fw-bold text-nowrap">
+                                    <span class="text-white fw-bold">المجموع | Total:</span>
+                                    <span class="text-white fw-bold">{{ today_revenue|floatformat:2 }}</span>
+                                    <span class="text-white">ر.ع</span>
+                                </div>
+                                <div class="border rounded px-2 py-1 bg-blue-summary fw-bold text-nowrap">
+                                    <span class="text-white">المصاريف | Exp:</span>
+                                    <span class="text-expense-red fw-bold">{{ today_expenses|floatformat:2 }}</span>
+                                    <span class="text-white">ر.ع</span>
+                                </div>
+                                <div class="border rounded px-2 py-1 bg-blue-summary fw-bold text-nowrap">
+                                    <span class="text-white fw-bold">الصافي | Net:</span>
+                                    <span class="text-white fw-bold">{{ today_net|floatformat:2 }}</span>
+                                    <span class="text-white">ر.ع</span>
+                                </div>
+	    </div>
+
+    <style>
+                        .text-expense-red {
+                            color: #e53935 !important;
+                        }
+                .bg-blue-summary {
+                    background-color: #1e3a8a !important;
+                }
+                /* .bg-hotel2-summary removed */
+                .text-white {
+                    color: #fff !important;
+                }
+	        /* Quick Access Icons: evenly distributed, responsive (no manual spacing issues) */
+	        .quick-icons {
+	            display: grid;
+	            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	            gap: 10px;
+	            width: 100%;
+	        }
+	        .quick-icons .quick-card {
+		            /* Light comfortable blue tiles */
+		            background-color: #eaf4ff;
+		            border: 1px solid #b6d4fe;
+		            color: #0b2d6b;
+		            transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+		        }
+		        .quick-icons .quick-card:hover {
+		            background-color: #dcebff;
+		            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+		            transform: translateY(-1px);
+		        }
+			        .quick-icons .quick-card .quick-icon {
+		            		color: #3b82f6 !important; /* lighter blue icons */
+			        }
+		        .quick-icons .quick-card small {
+		            color: #3b5b86 !important; /* override text-muted for better contrast */
+		        }
+		        .quick-icons .quick-card {
+	            width: 100%;
+	            height: 100%;
+	        }
+
+                /* Make quick access text larger and darker (keep icon sizes unchanged) */
+                .quick-icons .quick-card .fw-bold {
+                    color: #000 !important;
+                    font-size: 1.2rem;
+                    font-weight: 800;
+                }
+                .quick-icons .quick-card small {
+                    color: #000 !important;
+                    font-size: 1.05rem;
+                    font-weight: 700;
+                }
+
+	        /* Shrink quick access icons to ~65% */
+	        .quick-icon {
+	            font-size: 0.75rem;
+	        }
+	        .quick-card {
+	            padding: 0.35rem !important;
+	        }
+
+	        /* Reduce spacing between room tiles rows/columns (very tight) */
+	        .room-tiles-row {
+	            --bs-gutter-x: 0.10rem;
+	            --bs-gutter-y: 0.10rem;
+	        }
+
+	        /* Reduce vertical space between "الغرف | Rooms" header and the tiles */
+	        .rooms-quick-header {
+	            padding-top: 0.15rem !important;
+	            padding-bottom: 0.10rem !important;
+	            padding-left: 0.50rem !important;
+	            padding-right: 0.50rem !important;
+	            line-height: 1.1;
+	        }
+	        .rooms-quick-body {
+	            /* Stick tiles to the header (no extra padding) */
+	            padding: 0 !important;
+	        }
+	        .rooms-quick-body .room-tiles-row {
+	            margin-top: 0 !important;
+	        }
+
+	        	/* Compact room tiles (Dashboard) - force square tiles */
+	        	/* IMPORTANT:
+	        	   We use Bootstrap `.ratio`. Its direct child MUST remain `position:absolute`
+	        	   (Bootstrap applies `.ratio > * { position:absolute; inset:0; }`).
+	        	   Do NOT override it to `position:relative`, otherwise you'll get a big blank
+	        	   space above the tile (the ratio spacer) and the tile will drop below it.
+	        	*/
+	        	.room-tile-slot > .room-tile {
+	        	    position: absolute !important;
+	        	    inset: 0 !important;
+	        	}
+	        	.room-tile {
+	        	    border-width: 2px;
+	        	    display: flex;
+	        	    flex-direction: column;
+	        	    overflow: hidden;
+	        	    height: 100%;
+	        	}
+
+	        	/* Make all icons inside the room tile white */
+	        	.room-tile i {
+	        	    color: #fff;
+	        	}
+
+	        	.room-tile-body {
+	        	    display: flex;
+	        	    flex-direction: column;
+	        	    align-items: center;
+	        	    justify-content: center;
+	        	    text-align: center;
+	        	    gap: 0.15rem;
+	        	}
+	        	.room-tile-number {
+	        	    font-weight: 900;
+	        	    line-height: 1;
+	        	    font-size: clamp(1.6rem, 6vw, 3.2rem);
+	        	    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+	        	}
+	        	.room-tile-status {
+	        	    /* Bigger + clearer room status under the number */
+	        	    font-size: clamp(0.78rem, 1.35vw, 1.05rem);
+	        	    font-weight: 900;
+	        	    line-height: 1.15;
+	        	    padding: 0.22rem 0.55rem;
+	        	    border-radius: 999px;
+	        	    background: rgba(255, 255, 255, 0.30);
+	        	    border: 1px solid rgba(255, 255, 255, 0.50);
+	        	    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+	        	    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+	        	    max-width: 100%;
+	        	    white-space: normal;
+	        	    word-break: keep-all;
+	        	}
+	        	.room-tile-footer {
+	        	    margin-top: auto;
+	        	}
+							.room-tile-alert-badge {
+							    font-size: 0.62rem;
+							    font-weight: 900;
+							    line-height: 1.05;
+							    padding: 0.15rem 0.25rem;
+							}
+	        /* legacy: .room-tile-badge no longer used on tiles */
+	        .room-tile-btn {
+	            padding-top: 0.15rem;
+	            padding-bottom: 0.15rem;
+	            font-size: 0.8rem;
+	        }
+
+			        .room-tile-btn-text {
+			            font-size: 0.62rem;
+			            font-weight: 800;
+			            line-height: 1;
+			            white-space: nowrap;
+			        }
+
+	        .quick-card {
+	            min-width: 0;
+	            height: 100%;
+	        }
+
+        .modified-invoice-row {
+            background-color: #ffe5c4;
+        }
+        .modified-invoice-row:hover {
+            background-color: #ffd7a3;
+        }
+
+        .hotel-pill {
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+        .hotel1-pill {
+            background-color: #e8f0ff;
+            color: #1e3a8a;
+            border-color: #c7d8ff;
+        }
+        .hotel2-pill {
+            background-color: #e9fbe8;
+            color: #166534;
+            border-color: #c9f2c6;
+        }
+
+
+        .bg-orange {
+            background-color: #ff9f43 !important;
+            color: #1f1f1f !important;
+        }
+
+        .btn-outline-orange {
+            color: #ff9f43;
+            border-color: #ff9f43;
+        }
+        .btn-outline-orange:hover {
+            background-color: #ff9f43;
+            color: #1f1f1f;
+        }
+    </style>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Check if we just came back from checkout/print
+        const urlParams = new URLSearchParams(window.location.search);
+        const fromCheckout = urlParams.get('from') === 'checkout';
+
+        if (fromCheckout) {
+            // Reload the page to show updated room status
+            setTimeout(function() {
+                window.location.href = '{% url "core:dashboard" %}';
+            }, 1000);
+        }
+
+        // Add click handler to checkout buttons
+        document.querySelectorAll('.checkout-btn').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                // Store that we're coming from checkout
+                sessionStorage.setItem('fromCheckout', 'true');
+                // Refresh this tab shortly after checkout opens in a new tab
+                setTimeout(function() {
+                    window.location.reload();
+                }, 2000);
+            });
+        });
+
+        // Check if we stored checkout flag
+        if (sessionStorage.getItem('fromCheckout') === 'true') {
+            sessionStorage.removeItem('fromCheckout');
+            // Reload page after 2 seconds to show updated status
+            setTimeout(function() {
+                window.location.reload();
+            }, 2000);
+        }
+
+	        // Clicking anywhere on an AVAILABLE room tile will open Check-in page
+	        document.querySelectorAll('.room-tile[data-checkin-url]').forEach(function(tile) {
+	            tile.style.cursor = 'pointer';
+	            tile.addEventListener('click', function(e) {
+	                // Do not override clicks on the action buttons inside the tile
+	                if (e.target.closest('a, button')) return;
+	                window.location.href = tile.getAttribute('data-checkin-url');
+	            });
+	        });
+    });
+    </script>
+</div>
+{% endblock %}
+

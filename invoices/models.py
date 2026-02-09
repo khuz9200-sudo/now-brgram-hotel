@@ -1,0 +1,291 @@
+"""
+Invoice Models
+"""
+from django.db import models
+from django.utils.translation import gettext_lazy as _
+from django.conf import settings
+from decimal import Decimal
+from django.utils import timezone
+
+
+class Invoice(models.Model):
+    """
+    Invoice model for billing
+    """
+    HOTEL_CHOICES = [
+        ('hotel1', _('فندق 1 / Hotel 1')),
+        ('hotel2', _('فندق 2 / Hotel 2')),
+    ]
+
+    TYPE_CHOICES = [
+        ('daily', _('يومي / Daily')),
+        ('monthly', _('شهري / Monthly')),
+        ('quotation', _('عرض سعر / Quotation')),
+    ]
+    
+    LANGUAGE_CHOICES = [
+        ('ar', _('العربية')),
+        ('en', _('English')),
+    ]
+    
+    # Invoice Information
+    invoice_number = models.CharField(
+        max_length=50,
+        unique=True,
+        verbose_name=_('رقم الفاتورة / Invoice Number')
+    )
+
+    hotel_choice = models.CharField(
+        max_length=20,
+        choices=HOTEL_CHOICES,
+        default='hotel1',
+        verbose_name=_('الفندق / Hotel')
+    )
+    
+    reservation = models.ForeignKey(
+        'reservations.Reservation',
+        on_delete=models.PROTECT,
+        related_name='invoices',
+        verbose_name=_('الحجز / Reservation')
+    )
+
+    PAYMENT_METHOD_UNPAID = 'unpaid'
+    PAYMENT_METHOD_CHOICES = [
+        ('cash', _('نقداً / Cash')),
+        ('visa', _('فيزا / Visa')),
+        ('bank_transfer', _('تحويل بنكي / Bank Transfer')),
+        ('unpaid', _('غير مدفوع / Unpaid')),
+    ]
+
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PAYMENT_METHOD_CHOICES,
+        default='cash',
+        verbose_name=_('طريقة الدفع / Payment Method')
+    )
+    
+    invoice_type = models.CharField(
+        max_length=20,
+        choices=TYPE_CHOICES,
+        default='daily',
+        verbose_name=_('نوع الفاتورة / Invoice Type')
+    )
+    
+    language = models.CharField(
+        max_length=5,
+        choices=LANGUAGE_CHOICES,
+        default='ar',
+        verbose_name=_('اللغة / Language')
+    )
+    
+    # Dates
+    invoice_date = models.DateField(
+        default=timezone.now,
+        verbose_name=_('تاريخ الفاتورة / Invoice Date')
+    )
+    
+    due_date = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_('تاريخ الاستحقاق / Due Date')
+    )
+    
+    # Amounts
+    subtotal = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name=_('المجموع الفرعي / Subtotal')
+    )
+    
+    tax_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name=_('الضريبة / Tax Amount')
+    )
+    
+    discount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name=_('الخصم / Discount')
+    )
+    
+    total = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name=_('الإجمالي / Total')
+    )
+
+    # Notes
+    notes = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name=_('ملاحظات / Notes')
+    )
+    
+    # Metadata
+    created_by = models.ForeignKey(
+        'accounts.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='created_invoices',
+        verbose_name=_('أنشئ بواسطة / Created By')
+    )
+
+    modified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='modified_invoices',
+        verbose_name=_('آخر تعديل بواسطة / Last Modified By')
+    )
+    
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name=_('تاريخ الإنشاء / Created At')
+    )
+    
+    updated_at = models.DateTimeField(
+        auto_now=True,
+        verbose_name=_('تاريخ التحديث / Updated At')
+    )
+
+    modified_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_('تاريخ آخر تعديل / Last Modified At')
+    )
+    
+    class Meta:
+        verbose_name = _('فاتورة / Invoice')
+        verbose_name_plural = _('الفواتير / Invoices')
+        ordering = ['-invoice_date', '-created_at']
+    
+    def __str__(self):
+        return f"{self.invoice_number} - {self.reservation.guest.name_ar}"
+    
+    def calculate_totals(self):
+        """Calculate invoice totals from items"""
+        items = self.items.all()
+        self.subtotal = sum(item.total for item in items)
+        
+        from core.models import SystemSettings
+        settings = SystemSettings.load()
+        self.tax_amount = self.subtotal * (settings.tax_percentage / 100)
+        self.total = self.subtotal + self.tax_amount - self.discount
+        
+    def save(self, *args, **kwargs):
+        """Override save to generate invoice number"""
+        if not self.invoice_number:
+            # Generate invoice number (per hotel)
+            prefix = 'INV'
+            if self.hotel_choice == 'hotel2':
+                prefix = 'INV-A'
+
+            current_year = timezone.now().year
+            last_invoice = Invoice.objects.filter(
+                invoice_number__startswith=f'{prefix}-{current_year}-'
+            ).order_by('-invoice_number').first()
+
+            if last_invoice:
+                last_number = int(last_invoice.invoice_number.split('-')[-1])
+                new_number = last_number + 1
+            else:
+                new_number = 1
+
+            self.invoice_number = f"{prefix}-{current_year}-{new_number:06d}"
+        
+        super().save(*args, **kwargs)
+
+
+class InvoiceItem(models.Model):
+    """
+    Invoice line items
+    """
+    invoice = models.ForeignKey(
+        Invoice,
+        on_delete=models.CASCADE,
+        related_name='items',
+        verbose_name=_('الفاتورة / Invoice')
+    )
+    
+    description_ar = models.CharField(
+        max_length=200,
+        verbose_name=_('الوصف بالعربية / Description (Arabic)')
+    )
+    
+    description_en = models.CharField(
+        max_length=200,
+        blank=True,
+        null=True,
+        verbose_name=_('الوصف بالإنجليزية / Description (English)')
+    )
+
+    quantity = models.IntegerField(
+        default=1,
+        verbose_name=_('الكمية / Quantity')
+    )
+
+    unit_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        verbose_name=_('سعر الوحدة / Unit Price')
+    )
+
+    total = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        verbose_name=_('الإجمالي / Total')
+    )
+
+    class Meta:
+        verbose_name = _('بند الفاتورة / Invoice Item')
+        verbose_name_plural = _('بنود الفاتورة / Invoice Items')
+
+    def __str__(self):
+        return f"{self.description_ar} - {self.total}"
+
+    def save(self, *args, **kwargs):
+        """Calculate total"""
+        self.total = self.quantity * self.unit_price
+        super().save(*args, **kwargs)
+
+
+class InvoiceEditLog(models.Model):
+    """
+    Track invoice edits
+    """
+    invoice = models.ForeignKey(
+        Invoice,
+        on_delete=models.CASCADE,
+        related_name='edit_logs',
+        verbose_name=_('الفاتورة / Invoice')
+    )
+    edited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='invoice_edit_logs',
+        verbose_name=_('تم التعديل بواسطة / Edited By')
+    )
+    edited_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name=_('تاريخ التعديل / Edited At')
+    )
+    note = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        verbose_name=_('ملاحظة / Note')
+    )
+
+    class Meta:
+        verbose_name = _('سجل تعديل فاتورة / Invoice Edit Log')
+        verbose_name_plural = _('سجلات تعديل الفواتير / Invoice Edit Logs')
+        ordering = ['-edited_at']
+

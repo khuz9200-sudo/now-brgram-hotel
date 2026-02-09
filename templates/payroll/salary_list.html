@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "قائمة الرواتب | Salary List" %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1>{% trans "قائمة الرواتب | Salary List" %}</h1>
+                <a href="{% url 'payroll:dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>{% trans "العودة | Back" %}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "الموظف | Employee" %}</th>
+                                    <th>{% trans "الشهر | Month" %}</th>
+                                    <th>{% trans "المبلغ الأساسي | Base Amount" %}</th>
+                                    <th>{% trans "المكافأة | Bonus" %}</th>
+                                    <th>{% trans "الخصومات | Deductions" %}</th>
+                                    <th>{% trans "الراتب الصافي | Net Salary" %}</th>
+                                    <th>{% trans "الحالة | Status" %}</th>
+                                    <th>{% trans "الإجراءات | Actions" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for salary in salaries %}
+                                <tr>
+                                    <td>{{ salary.employee.user.get_full_name }}</td>
+                                    <td>{{ salary.month|date:"Y-m" }}</td>
+                                    <td>{{ salary.base_amount|floatformat:2 }}</td>
+                                    <td>{{ salary.bonus|floatformat:2 }}</td>
+                                    <td>{{ salary.total_deductions|floatformat:2 }}</td>
+                                    <td><strong>{{ salary.net_salary|floatformat:2 }}</strong></td>
+                                    <td>
+                                        {% if salary.is_paid %}
+                                            <span class="badge bg-success">{% trans "مدفوع | Paid" %}</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">{% trans "معلق | Pending" %}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'payroll:salary_detail' salary.pk %}" class="btn btn-sm btn-info">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted">
+                                        {% trans "لا توجد رواتب | No salaries found" %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

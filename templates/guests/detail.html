@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% load i18n bilingual_tags %}
+{% block title %}{% bilingual_attr guest "name" %} - {% trans "تفاصيل النزيل" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-user me-2"></i>{% trans "تفاصيل النزيل | Guest Details" %}</h3>
+                <div>
+                    <a href="{% url 'guests:edit' guest.pk %}" class="btn btn-warning me-2">
+                        <i class="fas fa-edit me-2"></i>{% trans "تعديل | Edit" %}
+                    </a>
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-home me-2"></i>{% trans "لوحة التحكم | Dashboard" %}
+                    </a>
+                    <a href="{% url 'guests:list' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guest Information -->
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>{% trans "المعلومات الشخصية | Personal Information" %}</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="40%">{% trans "الاسم | Name" %}:</th>
+                            <td>{% bilingual_attr guest "name" %}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "رقم الهاتف | Phone Number" %}:</th>
+                            <td><i class="fas fa-phone me-2"></i>{{ guest.phone }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "نوع الهوية | ID Type" %}:</th>
+                            <td><span class="badge bg-secondary">{{ guest.get_id_type_display }}</span></td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "رقم الهوية | ID Number" %}:</th>
+                            <td>{{ guest.id_number }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "الجنسية | Nationality" %}:</th>
+                            <td>{{ guest.nationality|nationality_label }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "الجنس | Gender" %}:</th>
+                            <td>{{ guest.get_gender_display }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "تاريخ التسجيل | Registration Date" %}:</th>
+                            <td>{{ guest.created_at|date:"Y-m-d H:i" }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>{% trans "الإحصائيات | Statistics" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6 mb-3">
+                            <div class="p-3 bg-light rounded">
+                                <h3 class="text-primary">{{ guest.total_reservations }}</h3>
+                                <p class="mb-0">{% trans "إجمالي الحجوزات | Total Reservations" %}</p>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="p-3 bg-light rounded">
+                                <h3 class="text-success">{{ guest.active_reservations }}</h3>
+                                <p class="mb-0">{% trans "الحجوزات النشطة | Active Reservations" %}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if guest.notes %}
+            <div class="card mt-3">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="fas fa-sticky-note me-2"></i>{% trans "ملاحظات | Notes" %}</h5>
+                </div>
+                <div class="card-body">
+                    {{ guest.notes }}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Reservations History -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>{% trans "سجل الحجوزات | Reservations History" %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>{% trans "الغرفة | Room" %}</th>
+                                    <th>{% trans "المبنى | Building" %}</th>
+                                    <th>{% trans "تاريخ الدخول | Check-in" %}</th>
+                                    <th>{% trans "تاريخ الخروج | Check-out" %}</th>
+                                    <th>{% trans "المدة | Duration" %}</th>
+                                    <th>{% trans "طريقة الدفع | Payment Method" %}</th>
+                                    <th>{% trans "الإجمالي | Total" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for reservation in guest.reservations.all %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ reservation.room.room_number }}</td>
+                                    <td>{% bilingual_attr reservation.room.building "name" %}</td>
+                                    <td>{{ reservation.check_in|date:"Y-m-d" }}</td>
+                                    <td>{{ reservation.check_out|date:"Y-m-d" }}</td>
+                                    <td>{{ reservation.duration_days }} {% trans "يوم" %}</td>
+                                    <td>
+                                        <span class="badge bg-info">
+                                            {{ reservation.get_payment_method_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ reservation.total_amount }} ر.ع | OMR</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center">
+                                        <div class="alert alert-info mb-0">
+                                            {% trans "لا توجد حجوزات | No Reservations" %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

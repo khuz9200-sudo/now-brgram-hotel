@@ -1,0 +1,604 @@
+{% extends 'base.html' %}
+{% load i18n static bilingual_tags %}
+
+{% block title %}{% trans "فاتورة" %} {{ invoice.invoice_number }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Print Buttons -->
+    <div class="row mb-3 no-print">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-file-invoice me-2"></i>{% trans "فاتورة رسمية" %}</h3>
+                <div>
+                    <button class="btn btn-success me-2" onclick="window.print()">
+                        <i class="fas fa-print me-2"></i>{% trans "طباعة" %} | Print
+                    </button>
+                    <button class="btn btn-primary me-2" onclick="saveAndPrint()">
+                        <i class="fas fa-save me-2"></i>{% trans "حفظ وطباعة" %} | Save & Print
+                    </button>
+                    <a href="{% url 'reservations:list' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة للحجوزات" %} | Back
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Container -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg" id="invoice-content">
+                <div class="card-body p-5">
+                    
+                    <!-- Header Section -->
+                    <div class="row mb-5">
+                        <!-- Hotel Logo and Info -->
+                        <div class="col-md-6">
+                            {% if system_settings.logo %}
+                            <img src="{{ system_settings.logo.url }}" alt="Logo" style="max-height: 80px;" class="mb-3">
+                            {% else %}
+                            <div class="mb-3">
+                                <i class="fas fa-hotel fa-4x text-primary"></i>
+                            </div>
+                            {% endif %}
+                            
+                            <h3 class="text-primary mb-3">
+                                {% if invoice.language == 'ar' %}
+                                    {{ system_settings.company_name_ar }}
+                                {% else %}
+                                    {{ system_settings.company_name_en }}
+                                {% endif %}
+                            </h3>
+                            
+                            <p class="mb-1">
+                                <i class="fas fa-map-marker-alt me-2 text-muted"></i>
+                                {% if invoice.language == 'ar' %}
+                                    {{ system_settings.address_ar|default:"-" }}
+                                {% else %}
+                                    {{ system_settings.address_en|default:"-" }}
+                                {% endif %}
+                            </p>
+                            
+                            <p class="mb-1">
+                                <i class="fas fa-phone me-2 text-muted"></i>
+                                {{ system_settings.phone|default:"-" }}
+                            </p>
+                            
+                            <p class="mb-1">
+                                <i class="fas fa-envelope me-2 text-muted"></i>
+                                {{ system_settings.email|default:"-" }}
+                            </p>
+                            
+                            {% if system_settings.tax_number %}
+                            <p class="mb-1">
+                                <i class="fas fa-file-invoice-dollar me-2 text-muted"></i>
+                                <strong>{% trans "الرقم الضريبي" %}:</strong> {{ system_settings.tax_number }}
+                            </p>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Invoice Info -->
+                        <div class="col-md-6 text-end">
+                            <h2 class="text-uppercase mb-4">
+                                {% if invoice.language == 'ar' %}
+                                    <span class="text-primary">فاتورة</span>
+                                {% else %}
+                                    <span class="text-primary">INVOICE</span>
+                                {% endif %}
+                            </h2>
+                            
+                            <table class="table table-borderless" style="width: auto; margin-left: auto;">
+                                <tr>
+                                    <td class="text-muted"><strong>رقم الفاتورة | Invoice Number</strong></td>
+                                    <td><strong class="text-primary">{{ invoice.invoice_number }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted"><strong>تاريخ الإصدار | Issue Date</strong></td>
+                                    <td>{{ invoice.invoice_date|date:"d/m/Y" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted"><strong>طريقة الدفع | Payment Method</strong></td>
+                                    <td>
+                                        <span class="badge bg-info fs-6">
+                                            {{ invoice.reservation.get_payment_method_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Guest and Reservation Info -->
+                    <div class="row mb-4">
+                        <!-- Guest Information -->
+                        <div class="col-md-6">
+                            <h5 class="text-primary mb-3">
+                                <i class="fas fa-user me-2"></i>{% trans "بيانات النزيل | Guest Information" %}
+                            </h5>
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <td width="40%" class="text-muted">{% trans "الاسم | Name" %}</td>
+                                        <td><strong>{% with guest=invoice.reservation.guest %}{% bilingual_attr guest "name" %}{% if guest.tribe %} {{ guest.tribe }}{% endif %}{% endwith %}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">{% trans "رقم الهوية | ID Number" %}</td>
+                                    <td>{{ invoice.reservation.guest.id_number }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">{% trans "رقم الهاتف | Phone Number" %}</td>
+                                    <td>{{ invoice.reservation.guest.phone }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">{% trans "الجنسية | Nationality" %}</td>
+                                    <td>{{ invoice.reservation.guest.nationality|nationality_label }}</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Reservation Information -->
+                        <div class="col-md-6">
+                            <h5 class="text-primary mb-3">
+                                <i class="fas fa-calendar-check me-2"></i>{% trans "بيانات الإقامة | Reservation Information" %}
+                            </h5>
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <td width="40%" class="text-muted">{% trans "رقم الغرفة | Room Number" %}</td>
+                                    <td><span class="badge bg-info fs-6">{{ invoice.reservation.room.room_number }}</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">{% trans "نوع الغرفة | Room Type" %}</td>
+                                    <td>{{ invoice.reservation.room.get_room_type_display }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">{% trans "المبنى | Building" %}</td>
+                                    <td>{% bilingual_attr invoice.reservation.room.building "name" %}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">{% trans "تاريخ ووقت الدخول | Check-in Date & Time" %}</td>
+                                    <td>{{ invoice.reservation.check_in|date:"d/m/Y H:i" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">{% trans "تاريخ الخروج | Check-out Date" %}</td>
+                                    <td>{% if invoice.reservation.actual_check_out %}{{ invoice.reservation.actual_check_out|date:"d/m/Y H:i" }}{% else %}{{ invoice.reservation.check_out|date:"d/m/Y" }}{% endif %}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">{% trans "عدد الليالي | Number of Nights" %}</td>
+                                    <td><strong class="text-primary">{{ invoice.reservation.duration_days }}</strong></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Invoice Items -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary mb-3">
+                                <i class="fas fa-list me-2"></i>{% trans "تفاصيل الرسوم | Charges Details" %}
+                            </h5>
+
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead class="table-primary">
+                                        <tr>
+                                            <th width="5%" class="text-center">#</th>
+                                            <th width="45%">{% trans "الوصف | Description" %}</th>
+                                            <th width="15%" class="text-center">{% trans "الكمية | Quantity" %}</th>
+                                            <th width="15%" class="text-end">{% trans "سعر الوحدة | Unit Price" %}</th>
+                                            <th width="20%" class="text-end">{% trans "الإجمالي | Total" %}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in invoice.items.all %}
+                                        <tr>
+                                            <td class="text-center">{{ forloop.counter }}</td>
+                                            <td>
+                                                {% if invoice.language == 'ar' %}
+                                                    {{ item.description_ar }}
+                                                {% else %}
+                                                    {{ item.description_en|default:item.description_ar }}
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-center">{{ item.quantity }}</td>
+                                            <td class="text-end">{{ item.unit_price|floatformat:2 }} ر.ع | OMR</td>
+                                            <td class="text-end"><strong>{{ item.total|floatformat:2 }} ر.ع | OMR</strong></td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">{% trans "لا توجد بنود" %}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Totals Section -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <!-- Payment Method -->
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="text-primary mb-3">
+                                        <i class="fas fa-credit-card me-2"></i>{% trans "معلومات الدفع | Payment Information" %}
+                                    </h6>
+                                    <p class="mb-2">
+                                        <strong>{% trans "طريقة الدفع | Payment Method" %}</strong>
+                                        <span class="badge bg-secondary">
+                                            {% if invoice.reservation.payment_method == 'cash' %}{% trans "نقداً | Cash" %}
+                                            {% elif invoice.reservation.payment_method == 'card' %}{% trans "بطاقة | Card" %}
+                                            {% elif invoice.reservation.payment_method == 'bank_transfer' %}{% trans "تحويل بنكي | Bank Transfer" %}
+                                            {% else %}{% trans "غير محدد | Not Specified" %}{% endif %}
+                                        </span>
+                                    </p>
+                                    <p class="mb-0">
+                                        <strong>{% trans "حالة الدفع" %}:</strong>
+                                        <span class="badge {% if invoice.status == 'paid' %}bg-success{% else %}bg-warning{% endif %}">
+                                            {{ invoice.get_status_display }}
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td class="text-end"><strong>{% trans "المجموع الفرعي" %}:</strong></td>
+                                    <td class="text-end" width="30%">{{ invoice.subtotal|floatformat:2 }} ر.ع | OMR</td>
+                                </tr>
+                                {% if invoice.discount > 0 %}
+                                <tr>
+                                    <td class="text-end text-success"><strong>{% trans "الخصم" %}:</strong></td>
+                                    <td class="text-end text-success">- {{ invoice.discount|floatformat:2 }} ر.ع | OMR</td>
+                                </tr>
+                                {% endif %}
+                                <tr>
+                                    <td class="text-end"><strong>{% trans "الضريبة" %} ({{ invoice.tax_percentage }}%):</strong></td>
+                                    <td class="text-end">{{ invoice.tax_amount|floatformat:2 }} ر.ع | OMR</td>
+                                </tr>
+                                <tr class="border-top border-2 border-primary">
+                                    <td class="text-end"><h5 class="mb-0 text-primary">{% trans "الإجمالي النهائي" %}:</h5></td>
+                                    <td class="text-end"><h4 class="mb-0 text-primary"><strong>{{ invoice.total|floatformat:2 }} ر.ع | OMR</strong></h4></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Notes Section -->
+                    {% if invoice.notes %}
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="alert alert-info">
+                                <h6 class="alert-heading">
+                                    <i class="fas fa-sticky-note me-2"></i>{% trans "ملاحظات" %}
+                                </h6>
+                                <p class="mb-0">{{ invoice.notes }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Footer Section -->
+                    <div class="row mt-5 pt-4 border-top">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <p class="text-muted mb-1"><small>{% trans "سياسة الإلغاء" %}:</small></p>
+                                <p class="mb-0"><small>{% trans "يجب إلغاء الحجز قبل 24 ساعة من موعد الوصول لاسترداد المبلغ كاملاً" %}</small></p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 text-end">
+                            <div class="mb-3">
+                                <p class="mb-1">_____________________</p>
+                                <p class="text-muted mb-0"><small>{% trans "توقيع الموظف" %}</small></p>
+                            </div>
+
+                            <div class="mt-4">
+                                <p class="text-muted mb-0"><small>{% trans "ختم الفندق" %}</small></p>
+                                <div class="border border-2 border-primary rounded-circle d-inline-block" style="width: 80px; height: 80px; display: flex; align-items: center; justify-content: center;">
+                                    <i class="fas fa-stamp fa-2x text-primary"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thank You Message -->
+                    <div class="row mt-4">
+                        <div class="col-12 text-center">
+                            <hr class="my-4">
+                            <h5 class="text-primary">
+                                {% if invoice.language == 'ar' %}
+                                    شكراً لتعاملكم معنا
+                                {% else %}
+                                    Thank You For Your Business
+                                {% endif %}
+                            </h5>
+                            <p class="text-muted">
+                                {% if invoice.language == 'ar' %}
+                                    نتطلع لخدمتكم مرة أخرى
+                                {% else %}
+                                    We Look Forward To Serving You Again
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Styles -->
+<style>
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+
+        body {
+            background: white;
+            margin: 0;
+            padding: 0;
+        }
+
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        .container-fluid {
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        /* A5 Page Settings */
+        @page {
+            size: A5;
+            margin: 5mm 8mm;
+        }
+
+        /* Scale content to fit A5 perfectly */
+        #invoice-content {
+            width: 100%;
+            max-width: 100%;
+            transform: scale(0.50);
+            transform-origin: top center;
+            margin: 0 auto;
+            page-break-after: avoid;
+        }
+
+        .card-body {
+            padding: 0.75rem !important;
+        }
+
+        /* Reduce spacing - optimized for A5 */
+        .mb-5 {
+            margin-bottom: 0.5rem !important;
+        }
+
+        .mb-4 {
+            margin-bottom: 0.4rem !important;
+        }
+
+        .mb-3 {
+            margin-bottom: 0.3rem !important;
+        }
+
+        .mb-2 {
+            margin-bottom: 0.2rem !important;
+        }
+
+        .mb-1 {
+            margin-bottom: 0.15rem !important;
+        }
+
+        .my-4 {
+            margin-top: 0.3rem !important;
+            margin-bottom: 0.3rem !important;
+        }
+
+        .my-5 {
+            margin-top: 0.4rem !important;
+            margin-bottom: 0.4rem !important;
+        }
+
+        .mt-5 {
+            margin-top: 0.4rem !important;
+        }
+
+        .mt-4 {
+            margin-top: 0.3rem !important;
+        }
+
+        .pt-4 {
+            padding-top: 0.3rem !important;
+        }
+
+        .p-5 {
+            padding: 0.75rem !important;
+        }
+
+        /* Reduce font sizes - optimized for A5 */
+        h2 {
+            font-size: 1rem !important;
+            margin-bottom: 0.25rem !important;
+            line-height: 1.2 !important;
+        }
+
+        h3 {
+            font-size: 0.9rem !important;
+            margin-bottom: 0.25rem !important;
+            line-height: 1.2 !important;
+        }
+
+        h4 {
+            font-size: 0.85rem !important;
+            line-height: 1.2 !important;
+        }
+
+        h5 {
+            font-size: 0.8rem !important;
+            margin-bottom: 0.25rem !important;
+            line-height: 1.2 !important;
+        }
+
+        h6 {
+            font-size: 0.7rem !important;
+            line-height: 1.2 !important;
+        }
+
+        p, td, th, span {
+            font-size: 0.65rem !important;
+            line-height: 1.25 !important;
+        }
+
+        small {
+            font-size: 0.6rem !important;
+            line-height: 1.2 !important;
+        }
+
+        .table {
+            font-size: 0.65rem !important;
+            margin-bottom: 0.4rem !important;
+        }
+
+        .table th,
+        .table td {
+            padding: 0.2rem 0.25rem !important;
+            line-height: 1.15 !important;
+        }
+
+        .table-sm th,
+        .table-sm td {
+            padding: 0.15rem 0.2rem !important;
+        }
+
+        /* Logo size - optimized for A5 */
+        .fa-4x {
+            font-size: 1.5rem !important;
+        }
+
+        img[alt="Logo"] {
+            max-height: 35px !important;
+        }
+
+        /* Badge sizes - optimized for A5 */
+        .badge {
+            font-size: 0.6rem !important;
+            padding: 0.15rem 0.3rem !important;
+        }
+
+        .fs-6 {
+            font-size: 0.65rem !important;
+        }
+
+        /* Stamp circle - optimized for A5 */
+        .rounded-circle {
+            width: 40px !important;
+            height: 40px !important;
+        }
+
+        .fa-2x {
+            font-size: 1rem !important;
+        }
+
+        /* Alert - optimized for A5 */
+        .alert {
+            padding: 0.3rem !important;
+            margin-bottom: 0.3rem !important;
+        }
+
+        .alert-heading {
+            font-size: 0.7rem !important;
+            margin-bottom: 0.15rem !important;
+        }
+
+        /* Card background - optimized for A5 */
+        .card.bg-light {
+            padding: 0.3rem !important;
+        }
+
+        .card.bg-light .card-body {
+            padding: 0.4rem !important;
+        }
+
+        /* HR lines */
+        hr {
+            margin: 0.4rem 0 !important;
+            border-width: 1px !important;
+        }
+
+        /* Icons */
+        .fas, .far, .fab {
+            margin-right: 0.2rem !important;
+        }
+
+        /* Text alignment and spacing */
+        .text-uppercase {
+            letter-spacing: 0 !important;
+        }
+
+        /* Ensure no page breaks in important sections */
+        .row {
+            page-break-inside: avoid;
+        }
+
+        table {
+            page-break-inside: auto;
+        }
+
+        tr {
+            page-break-inside: avoid;
+            page-break-after: auto;
+        }
+
+        /* Hide overflow */
+        * {
+            overflow: visible !important;
+        }
+    }
+
+    /* Invoice specific styles */
+    #invoice-content {
+        background: white;
+    }
+
+    .table-primary {
+        background-color: #e7f1ff !important;
+    }
+</style>
+
+<script>
+function saveAndPrint() {
+    // Show success message
+    alert('تم حفظ الفاتورة بنجاح!\nInvoice saved successfully!');
+
+    // Print the invoice
+    window.print();
+}
+
+// Auto-print when coming from reservation creation
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if this is a new invoice (from URL parameter or referrer)
+    const urlParams = new URLSearchParams(window.location.search);
+    const fromReservation = urlParams.get('from') === 'reservation';
+    const referrer = document.referrer;
+
+    // Auto-print if coming from reservation creation
+    if (fromReservation || referrer.includes('/reservations/create')) {
+        // Small delay to ensure page is fully loaded
+        setTimeout(function() {
+            window.print();
+        }, 500);
+    }
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% load i18n bilingual_tags %}
+
+{% block title %}{{ invoice.invoice_number }} - {% trans "تفاصيل الفاتورة" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-file-invoice me-2"></i>{% trans "تفاصيل الفاتورة" %}</h3>
+		                <div>
+	                    <a href="{% url 'invoices:auto_print' invoice.pk %}?next={% url 'invoices:detail' invoice.pk %}" class="btn btn-primary me-2">
+	                        <i class="fas fa-print me-2"></i>{% trans "طباعة" %}
+	                    </a>
+		                    {% if user.is_superuser and invoice.payment_method == 'unpaid' %}
+		                        <a href="{% url 'invoices:settle' invoice.pk %}?next={% url 'invoices:detail' invoice.pk %}" class="btn btn-success me-2">
+		                            <i class="fas fa-cash-register me-2"></i>دفع
+		                        </a>
+		                    {% endif %}
+	                    {% if invoice.reservation.actual_check_out %}
+	                    {% else %}
+	                        <a href="{% url 'core:checkout' invoice.reservation.id %}?next={% url 'invoices:detail' invoice.pk %}" class="btn btn-danger me-2">
+	                            <i class="fas fa-sign-out-alt me-2"></i>{% trans "تسجيل خروج" %} | Check-out
+	                        </a>
+	                    {% endif %}
+	
+	                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+	                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة" %} | Back
+	                    </a>
+	                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <!-- Invoice Header -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h3>{{ system_settings.company_name_ar }}</h3>
+                            <p class="mb-0">{{ system_settings.address }}</p>
+                            <p class="mb-0">{% trans "الهاتف" %}: {{ system_settings.phone }}</p>
+                            <p class="mb-0">{% trans "البريد الإلكتروني" %}: {{ system_settings.email }}</p>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <h4>{% trans "فاتورة" %}</h4>
+                            <p class="mb-0"><strong>{% trans "رقم الفاتورة" %}:</strong> {{ invoice.invoice_number }}</p>
+                            <p class="mb-0"><strong>{% trans "التاريخ" %}:</strong> {{ invoice.invoice_date|date:"Y-m-d" }}</p>
+                            <p class="mb-0">
+                                <span class="badge {% if invoice.status == 'paid' %}bg-success{% elif invoice.status == 'partial' %}bg-warning{% else %}bg-danger{% endif %}">
+                                    {{ invoice.get_status_display }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- Customer Information -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5>{% trans "معلومات العميل" %}</h5>
+                            <p class="mb-0"><strong>{% trans "الاسم" %}:</strong> {% with guest=invoice.reservation.guest %}{% bilingual_attr guest "name" %}{% if guest.tribe %} {{ guest.tribe }}{% endif %}{% endwith %}</p>
+                            <p class="mb-0"><strong>{% trans "الهاتف" %}:</strong> {{ invoice.reservation.guest.phone }}</p>
+                            <p class="mb-0"><strong>{% trans "رقم الهوية" %}:</strong> {{ invoice.reservation.guest.id_number }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>{% trans "معلومات الحجز" %}</h5>
+                            <p class="mb-0"><strong>{% trans "الغرفة" %}:</strong> {{ invoice.reservation.room.room_number }}</p>
+                            <p class="mb-0"><strong>{% trans "المبنى" %}:</strong> {% bilingual_attr invoice.reservation.room.building "name" %}</p>
+                            <p class="mb-0"><strong>{% trans "تاريخ الدخول" %}:</strong> {{ invoice.reservation.check_in|date:"Y-m-d H:i" }}</p>
+                            <p class="mb-0"><strong>{% trans "تاريخ الخروج" %}:</strong> {% if invoice.reservation.actual_check_out %}{{ invoice.reservation.actual_check_out|date:"Y-m-d H:i" }}{% else %}{{ invoice.reservation.check_out|date:"Y-m-d" }}{% endif %}</p>
+                        </div>
+                    </div>
+
+                    <!-- Invoice Items -->
+                    <div class="table-responsive mb-4">
+                        <table class="table table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>{% trans "الوصف" %}</th>
+                                    <th class="text-center">{% trans "الكمية" %}</th>
+                                    <th class="text-end">{% trans "سعر الوحدة" %}</th>
+                                    <th class="text-end">{% trans "الإجمالي" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in invoice.items.all %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ item.description_ar }}</td>
+                                    <td class="text-center">{{ item.quantity }}</td>
+                                    <td class="text-end">{{ item.unit_price }} ر.ع | OMR</td>
+                                    <td class="text-end">{{ item.total }} ر.ع | OMR</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center">{% trans "لا توجد بنود" %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" class="text-end"><strong>{% trans "المجموع الفرعي" %}:</strong></td>
+                                    <td class="text-end"><strong>{{ invoice.subtotal }} ر.ع | OMR</strong></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" class="text-end"><strong>{% trans "الضريبة" %} ({{ invoice.tax_percentage }}%):</strong></td>
+                                    <td class="text-end"><strong>{{ invoice.tax_amount }} ر.ع | OMR</strong></td>
+                                </tr>
+                                <tr class="table-primary">
+                                    <td colspan="4" class="text-end"><strong>{% trans "الإجمالي" %}:</strong></td>
+                                    <td class="text-end"><strong class="fs-6">{{ invoice.total }} ر.ع | OMR</strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    {% if invoice.notes %}
+                    <div class="alert alert-info">
+                        <strong>{% trans "ملاحظات" %}:</strong> {{ invoice.notes }}
+                    </div>
+                    {% endif %}
+
+                    {% if edit_logs %}
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <strong>{% trans "سجل التعديل" %}</strong>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-striped mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>{% trans "التاريخ" %}</th>
+                                            <th>{% trans "المستخدم" %}</th>
+                                            <th>{% trans "ملاحظة" %}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for log in edit_logs %}
+                                        <tr>
+                                            <td>{{ log.edited_at|date:"Y-m-d H:i" }}</td>
+                                            <td>{{ log.edited_by|default:"-" }}</td>
+                                            <td>{{ log.note|default:"-" }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="text-center mt-4">
+                        <p class="text-muted">{% trans "شكراً لتعاملكم معنا" %}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
