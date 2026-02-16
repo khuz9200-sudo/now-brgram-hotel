@@ -75,17 +75,21 @@ class QuickBookingForm(forms.Form):
     
     check_in = forms.DateField(
         label=_('تاريخ الدخول'),
-        widget=forms.DateInput(attrs={
+        input_formats=['%d/%m/%Y', '%Y-%m-%d'],
+        widget=forms.DateInput(format='%d/%m/%Y', attrs={
             'class': 'form-control',
-            'type': 'date'
+            'type': 'text',
+            'placeholder': 'dd/mm/yyyy'
         })
     )
     
     check_out = forms.DateField(
         label=_('تاريخ الخروج'),
-        widget=forms.DateInput(attrs={
+        input_formats=['%d/%m/%Y', '%Y-%m-%d'],
+        widget=forms.DateInput(format='%d/%m/%Y', attrs={
             'class': 'form-control',
-            'type': 'date'
+            'type': 'text',
+            'placeholder': 'dd/mm/yyyy'
         })
     )
     
@@ -161,7 +165,6 @@ class RoomCreateForm(forms.ModelForm):
     class Meta:
         model = Room
         fields = [
-            'building',
             'room_number',
             'room_type',
             'floor',
@@ -170,7 +173,6 @@ class RoomCreateForm(forms.ModelForm):
             'description',
         ]
         widgets = {
-            'building': forms.Select(attrs={'class': 'form-select'}),
             'room_number': forms.TextInput(attrs={'class': 'form-control'}),
             'room_type': forms.Select(attrs={'class': 'form-select'}),
             'floor': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),

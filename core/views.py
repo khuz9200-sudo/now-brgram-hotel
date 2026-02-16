@@ -11,13 +11,14 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.db.models import Sum, Count, Q, Prefetch, Exists, OuterRef, Subquery
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
-from .models import Building, Room, SystemSettings
+from .models import Room, SystemSettings
 from reservations.models import Reservation
 from invoices.models import Invoice, InvoiceItem, InvoiceEditLog
 from guests.models import Guest
 from expenses.models import Expense
 from .forms import QuickBookingForm, RoomCreateForm, RoomPriceForm
 from decimal import Decimal, InvalidOperation
+from django.core.paginator import Paginator
 
 
 def _get_safe_next_url(request, default=None):
@@ -40,7 +41,7 @@ def dashboard(request):
     """
     Main dashboard view
     """
-    today = timezone.now().date()
+    today = timezone.localtime(timezone.now()).date()
 
     # Get statistics
     total_rooms = Room.objects.count()
@@ -48,9 +49,8 @@ def dashboard(request):
     occupied_rooms = Room.objects.filter(status='occupied').count()
 
     # Count active reservations (check-in date <= today <= check-out)
-    from datetime import datetime
-    today_start = datetime.combine(today, datetime.min.time())
-    today_end = datetime.combine(today, datetime.max.time())
+    today_start = timezone.make_aware(datetime.combine(today, datetime.min.time()))
+    today_end = timezone.make_aware(datetime.combine(today, datetime.max.time()))
 
     active_reservations = Reservation.objects.filter(
         check_in__lte=today_end,
@@ -74,10 +74,45 @@ def dashboard(request):
     today_revenue_bank_transfer = today_revenue_agg.get('bank_transfer') or Decimal('0.00')
     today_revenue = today_revenue_agg.get('total') or Decimal('0.00')
 
-    today_expenses = Expense.objects.filter(
-        expense_date=today
-    ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+    today_expenses_qs = Expense.objects.filter(expense_date=today)
+    
+    # Calculate expenses paid by CASH only (to subtract from daily cash revenue)
+    today_expenses_cash = today_expenses_qs.filter(payment_method='cash').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+    
+    # Calculate total expenses (for reporting)
+    total_expenses_all = today_expenses_qs.aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
 
+    # Net Calculation: 
+    # Usually "Net" implies Revenue - Expenses. 
+    # If the user wants to see "Cash in Drawer", it should be Cash Revenue - Cash Expenses.
+    # User requested: "Custody expenses should NOT reduce daily cash revenue".
+    # So we will subtract only CASH expenses from the TOTAL revenue? Or from CASH revenue?
+    # Given the context of "Daily Net" often meaning "What's in the box + Bank", 
+    # let's subtract only relevant expenses.
+    
+    # If we assume 'today_net' is "Net Profit for today" (Revenue - Expenses):
+    # Then we should subtract all expenses.
+    # BUT user said "Custody... should not reduce daily cash revenue".
+    # This implies he is looking at the "Cash" number or the "Net" number as a cash-equivalent.
+    
+    # Let's adjust 'today_expenses' variable to be used in the substraction to ONLY include 'cash' expenses?
+    # Or clearly separate them.
+    
+    # Based on request: "Expenses paid by Custody should NOT reduce the daily cash revenue appearing in the report".
+    # The 'today_revenue' includes Cash + Visa + Bank.
+    # If I pay an expense by 'Custody' (external fund) or 'Bank', it shouldn't reduce 'Cash in Hand'.
+    # If `today_net` is supposed to be "Total Net Profit", we subtract everything.
+    # If `today_net` is supposed to be "Cash Net", we subtract only cash expenses from Cash Revenue.
+    
+    # Let's try to interpret "Net" as "Net Cash Flow" for the dashboard often used for closing the shift.
+    today_expenses = today_expenses_cash 
+    
+    # We will use Total Revenue - Cash Expenses. 
+    # Wait, if I receive 100 Visa and 0 Cash, and pay 10 Cash expense. Net is 90? 
+    # If I pay 10 Custody, Net is 100. Correct.
+    # So we subtract only expenses that actually take money OUT of the daily flow (which is usually just Cash expenses, 
+    # as Bank expenses are rare in this context or handled externally).
+    
     today_net = today_revenue - today_expenses
 
 
@@ -120,7 +155,7 @@ def dashboard(request):
     )
 
     recent_reservations = Reservation.objects.select_related(
-        'guest', 'room', 'room__building'
+        'guest', 'room'
     ).prefetch_related(
         Prefetch('invoices', queryset=invoice_qs)
     )
@@ -185,13 +220,23 @@ def dashboard(request):
     if only_invoices:
         recent_reservations = recent_reservations.filter(invoices__isnull=False).distinct()
 
-    recent_reservations = recent_reservations.order_by('-created_at')[:10]
+    # Fetch recent reservations (increased limit to support grouping)
+    recent_reservations_list = list(recent_reservations.order_by('-created_at')[:20])
 
-    # Get buildings with room counts
-    buildings = Building.objects.filter(is_active=True)
+    # Sort in Python by hotel choice (Hotel 1 first, then Hotel 2)
+    def get_sort_key(r):
+        # Primary sort: Hotel choice (Hotel 1 < Hotel 2)
+        # Secondary sort: Created at (descending)
+        # Note: We want Hotel 1 first. 'hotel1' < 'hotel2'.
+        # If no invoice, treat as 'hotel1' (default) or handle as 'hotel1'
+        inv = r.invoices.all()[0] if r.invoices.all() else None
+        hotel = inv.hotel_choice if inv else 'hotel1'
+        return (hotel, -r.created_at.timestamp())
+
+    recent_reservations = sorted(recent_reservations_list, key=get_sort_key)
 
     # Get all rooms with their reservations for dashboard
-    rooms = Room.objects.select_related('building').prefetch_related('reservations').all()
+    rooms = Room.objects.prefetch_related('reservations').all()
 
     # --- Checkout alerts (12:00) + optional late-charge action (after 15:00) ---
     # Business rule:
@@ -246,10 +291,11 @@ def dashboard(request):
 
     context = {
         'today': today,
-        'total_rooms': total_rooms,
-        'available_rooms': available_rooms,
-        'occupied_rooms': occupied_rooms,
-        'active_reservations': active_reservations,
+        # Statistics cards hidden per user request
+        # 'total_rooms': total_rooms,
+        # 'available_rooms': available_rooms,
+        # 'occupied_rooms': occupied_rooms,
+        # 'active_reservations': active_reservations,
         'today_revenue': today_revenue,
         'today_revenue_cash': today_revenue_cash,
         'today_revenue_visa': today_revenue_visa,
@@ -259,7 +305,6 @@ def dashboard(request):
         'month_revenue': month_revenue,
         'year_revenue': year_revenue,
         'recent_reservations': recent_reservations,
-        'buildings': buildings,
         'rooms': rooms,
         'checkout_alerts': checkout_alerts,
         'show_checkout_alerts': show_checkout_alerts,
@@ -277,30 +322,40 @@ def rooms_list(request):
     """
     List all rooms
     """
-    building_id = request.GET.get('building')
+    if not request.user.check_permission('view_room'):
+        messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
+        return redirect('core:dashboard')
+
     status = request.GET.get('status')
 
-    rooms = Room.objects.select_related('building').prefetch_related('reservations').all()
-
-    # Fix room status: if room is occupied but has no active reservations, change to available
-    for room in rooms:
-        if room.status == 'occupied' and not room.get_active_reservation():
-            room.status = 'available'
-            room.save()
-
-    if building_id:
-        rooms = rooms.filter(building_id=building_id)
+    rooms = Room.objects.all().order_by('room_number')
 
     if status:
         rooms = rooms.filter(status=status)
+    
+    room_type = request.GET.get('room_type')
+    if room_type:
+        rooms = rooms.filter(room_type=room_type)
 
-    buildings = Building.objects.filter(is_active=True)
+    total_rooms = Room.objects.count()
+    available_rooms = Room.objects.filter(status='available').count()
+    occupied_rooms = Room.objects.filter(status='occupied').count()
+    maintenance_rooms = Room.objects.filter(status='maintenance').count()
+    
+    paginator = Paginator(rooms, 50)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
 
     context = {
-        'rooms': rooms,
-        'buildings': buildings,
-        'selected_building': building_id,
+        'rooms': page_obj,
+        'page_obj': page_obj,
+        'is_paginated': True,
         'selected_status': status,
+        # Statistics cards hidden per user request
+        # 'total_rooms': total_rooms,
+        # 'available_rooms': available_rooms,
+        # 'occupied_rooms': occupied_rooms,
+        # 'maintenance_rooms': maintenance_rooms,
     }
 
     return render(request, 'core/rooms_list.html', context)
@@ -308,8 +363,8 @@ def rooms_list(request):
 
 @login_required
 def room_create(request):
-    if not request.user.is_superuser:
-        messages.error(request, _('فقط مسؤول النظام يمكنه إدارة الغرف'))
+    if not request.user.check_permission('add_room'):
+        messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:rooms')
 
     if request.method == 'POST':
@@ -329,8 +384,8 @@ def room_create(request):
 
 @login_required
 def room_update_price(request, room_id):
-    if not request.user.is_superuser:
-        messages.error(request, _('فقط مسؤول النظام يمكنه إدارة الغرف'))
+    if not request.user.check_permission('change_room'):
+        messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:rooms')
 
     room = get_object_or_404(Room, pk=room_id)
@@ -353,8 +408,8 @@ def room_update_price(request, room_id):
 
 @login_required
 def room_edit(request, room_id):
-    if not request.user.is_superuser:
-        messages.error(request, _('فقط مسؤول النظام يمكنه إدارة الغرف'))
+    if not request.user.check_permission('change_room'):
+        messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:rooms')
 
     room = get_object_or_404(Room, pk=room_id)
@@ -376,8 +431,8 @@ def room_edit(request, room_id):
 
 @login_required
 def room_delete(request, room_id):
-    if not request.user.is_superuser:
-        messages.error(request, _('فقط مسؤول النظام يمكنه إدارة الغرف'))
+    if not request.user.check_permission('delete_room'):
+        messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:rooms')
 
     room = get_object_or_404(Room, pk=room_id)
@@ -405,13 +460,17 @@ def settings_view(request):
     """
     System settings view
     """
-    if not request.user.check_permission('manage_settings'):
+    if not request.user.check_permission('view_settings'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
     
     settings = SystemSettings.load()
     
     if request.method == 'POST':
+        if not request.user.check_permission('change_settings'):
+            messages.error(request, _('ليس لديك صلاحية لتعديل الإعدادات'))
+            return redirect('core:settings')
+            
         # Update settings
         settings.centralized_accounting = request.POST.get('centralized_accounting') == 'on'
         settings.centralized_reports = request.POST.get('centralized_reports') == 'on'
@@ -442,23 +501,6 @@ def settings_view(request):
         settings.address_ar = request.POST.get('address_ar', '')
         settings.address_en = request.POST.get('address_en', '')
 
-        # Handle print settings
-        print_settings = {
-            'margin_top': request.POST.get('print_margin_top', '10'),
-            'margin_bottom': request.POST.get('print_margin_bottom', '10'),
-            'margin_left': request.POST.get('print_margin_left', '10'),
-            'margin_right': request.POST.get('print_margin_right', '10'),
-            'header_text': request.POST.get('print_header_text', ''),
-            'footer_text': request.POST.get('print_footer_text', ''),
-            'show_logo': request.POST.get('print_show_logo') == 'on',
-            'show_company_info': request.POST.get('print_show_company_info') == 'on',
-            'show_page_numbers': request.POST.get('print_show_page_numbers') == 'on',
-            'show_date': request.POST.get('print_show_date') == 'on',
-            'page_size': request.POST.get('print_page_size', 'A4'),
-            'orientation': request.POST.get('print_orientation', 'portrait'),
-        }
-        settings.print_settings = print_settings
-
         settings.save()
 
         messages.success(request, _('تم حفظ الإعدادات بنجاح'))
@@ -473,85 +515,124 @@ def settings_view(request):
 
 @login_required
 def checkout_and_print_invoice(request, reservation_id):
-	"""Handle checkout and print invoice.
+    """Handle checkout and print invoice.
 
-	If there are unpaid invoices for this reservation, show a confirmation page first
-	so the employee is reminded before completing checkout.
-	"""
-	next_url = _get_safe_next_url(request, default=reverse('core:dashboard'))
+    If there are unpaid invoices for this reservation, show a confirmation page first
+    so the employee is reminded before completing checkout.
+    """
+    next_url = _get_safe_next_url(request, default=reverse('core:dashboard'))
 
-	reservation = get_object_or_404(
-		Reservation.objects.select_related('room', 'guest').prefetch_related('invoices'),
-		pk=reservation_id,
-	)
+    reservation = get_object_or_404(
+        Reservation.objects.select_related('room', 'guest').prefetch_related('invoices'),
+        pk=reservation_id,
+    )
 
-	# Get the latest invoice for this reservation (ordering is defined on Invoice)
-	invoice = reservation.invoices.first()
-	if not invoice:
-		messages.error(request, _('لا توجد فاتورة لهذا الحجز'))
-		return redirect(next_url)
+    # Get the latest invoice for this reservation (ordering is defined on Invoice)
+    invoice = reservation.invoices.first()
+    if not invoice:
+        messages.error(request, _('لا توجد فاتورة لهذا الحجز'))
+        return redirect(next_url)
 
-	unpaid_invoices = reservation.invoices.filter(payment_method=Invoice.PAYMENT_METHOD_UNPAID).order_by(
-		'-invoice_date', '-created_at'
-	)
-	unpaid_total = unpaid_invoices.aggregate(total=Sum('total'))['total'] or Decimal('0.00')
+    unpaid_invoices = reservation.invoices.filter(payment_method=Invoice.PAYMENT_METHOD_UNPAID).order_by(
+        '-invoice_date', '-created_at'
+    )
+    unpaid_total = unpaid_invoices.aggregate(total=Sum('total'))['total'] or Decimal('0.00')
 
-	# If there is unpaid balance, require an explicit POST confirmation.
-	if unpaid_total > 0 and request.method != 'POST':
-		messages.warning(
-			request,
-			_(
-				'تنبيه: على هذا النزيل مبالغ غير مسددة. '
-				'يرجى التأكد قبل تسجيل الخروج | Warning: Guest has unpaid amounts.'
-			),
-		)
-		return render(
-			request,
-			'core/checkout_confirm.html',
-			{
-				'title': _('تأكيد تسجيل الخروج | Confirm checkout'),
-				'reservation': reservation,
-				'unpaid_invoices': unpaid_invoices,
-				'unpaid_total': unpaid_total,
-				'next_url': next_url,
-			},
-		)
+    # If there is unpaid balance, require an explicit POST confirmation with payment method.
+    if unpaid_total > 0:
+        if request.method == 'POST':
+            payment_method = request.POST.get('payment_method')
+            if not payment_method:
+                messages.error(request, _('يرجى اختيار طريقة الدفع لإتمام العملية | Please select payment method'))
+                return render(
+                    request,
+                    'core/checkout_confirm.html',
+                    {
+                        'title': _('تأكيد الدفع والخروج | Confirm Payment & Checkout'),
+                        'reservation': reservation,
+                        'unpaid_invoices': unpaid_invoices,
+                        'unpaid_total': unpaid_total,
+                        'next_url': next_url,
+                    },
+                )
+            
+            # Process payment. 'unpaid' is not allowed for checkout.
+            if payment_method in ['cash', 'visa', 'bank_transfer', 'other']:
+                today_date = timezone.localdate()
+                for inv in unpaid_invoices:
+                    inv.payment_method = payment_method
+                    # Critical: Update invoice date to TODAY so it appears in today's closing report
+                    inv.invoice_date = today_date
+                    inv.save(update_fields=['payment_method', 'invoice_date'])
+                
+                messages.success(request, _('تم سداد الفواتير المعلقة بنجاح | Outstanding invoices paid successfully'))
+            else:
+                messages.error(request, _('طريقة الدفع غير صحيحة | Invalid payment method'))
+                return render(
+                    request,
+                    'core/checkout_confirm.html',
+                    {
+                        'title': _('تأكيد الدفع والخروج | Confirm Payment & Checkout'),
+                        'reservation': reservation,
+                        'unpaid_invoices': unpaid_invoices,
+                        'unpaid_total': unpaid_total,
+                        'next_url': next_url,
+                    },
+                )
 
-	try:
-		# Remind again on POST when there is unpaid.
-		if unpaid_total > 0:
-			messages.warning(
-				request,
-				_(
-					'تم تسجيل الخروج مع وجود مبالغ غير مسددة | Checked out with unpaid amounts'
-				),
-			)
+        else:
+            # GET request with unpaid amounts -> Show confirm form
+            messages.warning(
+                request,
+                _(
+                    'تنبيه: على هذا النزيل مبالغ غير مسددة. '
+                    'يرجى تسوية المبلغ قبل المغادرة. | Warning: Guest has unpaid amounts.'
+                ),
+            )
+            return render(
+                request,
+                'core/checkout_confirm.html',
+                {
+                    'title': _('تسوية الحساب وتسجيل الخروج | Settle Account & Checkout'),
+                    'reservation': reservation,
+                    'unpaid_invoices': unpaid_invoices,
+                    'unpaid_total': unpaid_total,
+                    'next_url': next_url,
+                },
+            )
 
-		# Update room status to cleaning
-		room = reservation.room
-		room.status = 'cleaning'
-		room.save(update_fields=['status'])
+    try:
+        # Final check if still unpaid and user didn't explicitly choose "unpaid" 
+        # (This block handles the case where unpaid_total was 0, or logic flow above fell through)
+        if unpaid_total > 0 and request.method == 'POST':
+             # Logic above handles payment. If still unpaid here, it means they chose 'unpaid'.
+             pass
 
-		# Update reservation check-out date/time automatically
-		now = timezone.now()
-		update_fields = []
-		if reservation.check_out is None:
-			reservation.check_out = timezone.localdate()
-			update_fields.append('check_out')
-		if reservation.actual_check_out is None:
-			reservation.actual_check_out = now
-			update_fields.append('actual_check_out')
-		if update_fields:
-			reservation.save(update_fields=update_fields)
+        # Update room status to cleaning
+        room = reservation.room
+        room.status = 'cleaning'
+        room.save(update_fields=['status'])
 
-		messages.success(request, _('تم تسجيل الخروج بنجاح. الغرفة قيد التنظيف'))
+        # Update reservation check-out date/time automatically
+        now = timezone.now()
+        update_fields = []
+        if reservation.check_out is None:
+            reservation.check_out = timezone.localdate()
+            update_fields.append('check_out')
+        if reservation.actual_check_out is None:
+            reservation.actual_check_out = now
+            update_fields.append('actual_check_out')
+        if update_fields:
+            reservation.save(update_fields=update_fields)
 
-		# Redirect to invoice auto-print page and return to `next` after printing.
-		auto_print_url = reverse('invoices:auto_print', kwargs={'pk': invoice.id})
-		return redirect(f"{auto_print_url}?{urlencode({'next': next_url})}")
-	except Exception as e:
-		messages.error(request, _('حدث خطأ أثناء تسجيل الخروج: ') + str(e))
-		return redirect(next_url)
+        messages.success(request, _('تم تسجيل الخروج بنجاح. الغرفة قيد التنظيف'))
+
+        # Redirect to invoice auto-print page and return to `next` after printing.
+        auto_print_url = reverse('invoices:auto_print', kwargs={'pk': invoice.id})
+        return redirect(f"{auto_print_url}?{urlencode({'next': next_url})}")
+    except Exception as e:
+        messages.error(request, _('حدث خطأ أثناء تسجيل الخروج: ') + str(e))
+        return redirect(next_url)
 
 
 @login_required

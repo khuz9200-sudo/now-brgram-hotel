@@ -15,7 +15,9 @@ class GuestForm(forms.ModelForm):
         fields = [
             'name_ar', 'tribe', 'gender', 'phone',
             'id_type', 'id_number', 'date_of_birth', 'id_issue_date',
-            'id_expiry_date', 'nationality', 'address', 'notes'
+            'id_expiry_date', 'nationality', 'address', 
+            'company_name', 'company_cr_number', 'company_tax_number',
+            'notes'
         ]
         widgets = {
             'name_ar': forms.TextInput(attrs={
@@ -40,17 +42,20 @@ class GuestForm(forms.ModelForm):
                 'class': 'form-control',
                 'placeholder': _('رقم الهوية أو جواز السفر')
             }),
-            'date_of_birth': forms.DateInput(attrs={
+            'date_of_birth': forms.DateInput(format='%d/%m/%Y', attrs={
                 'class': 'form-control',
-                'type': 'date'
+                'type': 'text',
+                'placeholder': 'dd/mm/yyyy'
             }),
-            'id_issue_date': forms.DateInput(attrs={
+            'id_issue_date': forms.DateInput(format='%d/%m/%Y', attrs={
                 'class': 'form-control',
-                'type': 'date'
+                'type': 'text',
+                'placeholder': 'dd/mm/yyyy'
             }),
-            'id_expiry_date': forms.DateInput(attrs={
+            'id_expiry_date': forms.DateInput(format='%d/%m/%Y', attrs={
                 'class': 'form-control',
-                'type': 'date'
+                'type': 'text',
+                'placeholder': 'dd/mm/yyyy'
             }),
             'nationality': forms.Select(attrs={
                 'class': 'form-select'
@@ -59,6 +64,18 @@ class GuestForm(forms.ModelForm):
                 'class': 'form-control',
                 'rows': 3,
                 'placeholder': _('العنوان الكامل')
+            }),
+            'company_name': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': _('اسم الشركة (إن وجد)')
+            }),
+            'company_cr_number': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': _('رقم السجل التجاري')
+            }),
+            'company_tax_number': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': _('الرقم الضريبي')
             }),
             'notes': forms.Textarea(attrs={
                 'class': 'form-control',

@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% load i18n humanize %}
+
+{% block title %}{% trans "تقرير رسوم البلدية" %} | Municipal Tax Report{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    
+    <!-- Print Header (Visible only in print) -->
+    <div class="d-none d-print-block text-center mb-4">
+        {% if system_settings.logo %}
+            <img src="{{ system_settings.logo.url }}" alt="Logo" style="max-height: 80px;" class="mb-2">
+        {% endif %}
+        <h2 class="h3 fw-bold mb-1">{{ system_settings.company_name_ar|default:"اسم الفندق" }}</h2>
+        <h3 class="h5 text-muted mb-3">{{ system_settings.company_name_en|default:"Hotel Name" }}</h3>
+        <div class="border-bottom border-2 w-50 mx-auto my-3"></div>
+        <h4 class="h4 fw-bold">{% trans "تقرير رسوم البلدية" %} | Municipal Tax Report</h4>
+        <p class="text-muted mb-0">
+            {% trans "الفترة من" %}: {{ start_date|date:"Y-m-d" }} | {% trans "إلى" %}: {{ end_date|date:"Y-m-d" }}
+        </p>
+    </div>
+
+    <!-- Screen Header (Hidden in print) -->
+    <div class="row mb-4 align-items-center d-print-none">
+        <div class="col-lg-6 mb-2 mb-lg-0">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-receipt me-2 text-warning"></i>
+                {% trans "تقرير رسوم البلدية" %} | Municipal Tax Report
+                <span class="fs-6 text-muted ms-2">
+                    ({{ start_date|date:"Y-m-d" }} <i class="fas fa-arrow-left mx-1"></i> {{ end_date|date:"Y-m-d" }})
+                </span>
+            </h1>
+        </div>
+        <div class="col-lg-6">
+            <form method="get" class="d-flex align-items-center gap-2 justify-content-lg-end">
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><small>{% trans "من" %} | From</small></span>
+                    <input type="date" name="start_date" class="form-control" value="{{ start_date|date:'Y-m-d' }}">
+                    <span class="input-group-text bg-white"><small>{% trans "إلى" %} | To</small></span>
+                    <input type="date" name="end_date" class="form-control" value="{{ end_date|date:'Y-m-d' }}">
+                    <select name="hotel" class="form-select">
+                        <option value="">{% trans "جميع الفنادق" %}</option>
+                        <option value="hotel1" {% if selected_hotel_choice == 'hotel1' %}selected{% endif %}>{% trans "Hotel 1" %}</option>
+                        <option value="hotel2" {% if selected_hotel_choice == 'hotel2' %}selected{% endif %}>{% trans "Hotel 2" %}</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search me-1"></i> {% trans "عرض" %} | View
+                    </button>
+                    <button type="button" onclick="window.print()" class="btn btn-secondary ms-2">
+                        <i class="fas fa-print"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Report Table -->
+    <div class="card shadow mb-4 print-shadow-none">
+        <div class="card-header py-3 d-print-none">
+            <h6 class="m-0 font-weight-bold text-warning">
+                {% trans "تقرير رسوم البلدية" %} | Municipal Tax Report
+                {% if invoice_data %}
+                    <span class="badge bg-warning text-dark ms-2">{{ invoice_data|length }} {% trans "فاتورة" %}</span>
+                {% endif %}
+            </h6>
+        </div>
+        <div class="card-body">
+            {% if invoice_data %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover table-bordered-print">
+                    <thead class="table-light">
+                        <tr>
+                            <th>{% trans "رقم الفاتورة" %}</th>
+                            <th>{% trans "اسم النزيل" %}</th>
+                            <th>{% trans "رقم الغرفة" %}</th>
+                            <th>{% trans "تاريخ الدخول" %}</th>
+                            <th class="text-end">{% trans "السعر" %}</th>
+                            <th class="text-end text-black">{% trans "ضريبة 5%" %}</th>
+                            <!-- Total Column Hidden in Print -->
+                            <th class="text-end col-total-print d-print-none">{% trans "الإجمالي" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in invoice_data %}
+                        <tr>
+                            <td><strong>{{ item.invoice_number }}</strong></td>
+                            <td>{{ item.guest_name }}</td>
+                            <td>{{ item.room_number }}</td>
+                            <td>{{ item.check_in_date|date:'Y-m-d' }}</td>
+                            <td class="text-end">{{ item.subtotal|floatformat:3 }}</td>
+                            <td class="text-end fw-bold text-black">{{ item.municipal_tax|floatformat:3 }}</td>
+                            <!-- Total Column Hidden in Print -->
+                            <td class="text-end text-success fw-bold col-total-print d-print-none">{{ item.total_with_tax|floatformat:3 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <!-- Screen Footer (Hidden in Print) -->
+                    <tfoot class="table-light d-print-none">
+                        <tr class="fw-bold border-top-2">
+                            <td colspan="4" class="text-end">{% trans "الإجمالي" %}:</td>
+                            <td class="text-end">{{ total_subtotal|floatformat:3 }}</td>
+                            <td class="text-end text-warning">{{ total_tax|floatformat:3 }}</td>
+                            <td class="text-end text-success">{{ total_amount|floatformat:3 }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Print Summary Section (Visible ONLY in print) -->
+            <div class="d-none d-print-block mt-4">
+                <table class="table table-bordered border-dark text-center">
+                    <thead>
+                        <tr class="bg-light">
+                            <th>{% trans "إجمالي السعر" %}</th>
+                            <th>{% trans "إجمالي الضريبة (5%)" %}</th>
+                            <th class="bg-dark text-white">{% trans "الإجمالي الكلي" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="fs-5">{{ total_subtotal|floatformat:3 }}</td>
+                            <td class="fs-5">{{ total_tax|floatformat:3 }}</td>
+                            <td class="bg-dark text-white fs-4 fw-bold">{{ total_amount|floatformat:3 }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            {% else %}
+            <div class="alert alert-info mb-0 d-print-none">
+                <i class="fas fa-info-circle me-2"></i>
+                {% trans "لا توجد فواتير في الفترة المحددة" %}
+            </div>
+            <p class="text-center d-none d-print-block">{% trans "لا توجد بيانات للعرض" %}</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        /* 1. HIDE ALL SITE NAVIGATION & UI CHROME */
+        .sidebar, 
+        .navbar, 
+        header, 
+        nav, 
+        .btn, 
+        .no-print,
+        .d-print-none { 
+            display: none !important; 
+        }
+
+        /* 2. RESET PAGE LAYOUT FOR PRINT */
+        body, html {
+            background-color: white !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            font-size: 10pt; /* Slightly smaller for better fit */
+        }
+
+        /* 3. RESET CONTAINERS TO FULL WIDTH */
+        .page-shell, 
+        .content-container, 
+        .container, 
+        .container-fluid, 
+        .row, 
+        .col-lg-12, 
+        .col-md-12,
+        main {
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            border: none !important;
+            box-shadow: none !important;
+            overflow: visible !important; /* CRITICAL: Allows content to flow */
+        }
+
+        /* 4. FIX TABLE OVERFLOW & SIZE */
+        .card, .card-body {
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            display: block !important;
+            width: 100% !important;
+            overflow: visible !important;
+        }
+
+        .table-responsive {
+            overflow: visible !important;
+            display: block !important; /* Prevents scroll container behavior */
+            width: 100% !important;
+        }
+
+        table {
+            width: 100% !important; 
+            border-collapse: collapse !important; 
+            margin-top: 20px !important;
+            /* table-layout: fixed; REMOVED to avoid squashing content */
+        }
+
+        /* 5. FORCE HIDE THE TOTAL COLUMN IN PRINT */
+        .col-total-print {
+            display: none !important;
+        }
+        
+        /* Ensure specific child hiding is removed to avoid accidents if DOM changes */
+        /* table tr th:nth-child(7), table tr td:nth-child(7) { display: none !important; } */
+
+        th, td {
+            border: 1px solid #000 !important; /* Black border */
+            padding: 6px 8px !important;
+            color: black !important; /* Force black text */
+            vertical-align: middle;
+        }
+        
+        /* Force tax column visible and black */
+        .text-black {
+            color: black !important;
+        }
+
+        /* 6. Summary Table at Bottom */
+        .summary-table { width: 60% !important; margin-left: auto; margin-top: 30px; }
+        .summary-table td, .summary-table th { border: 2px solid black !important; }
+
+        /* Hide icons */
+        .fas, .fab, .far, .fa, .bi { display: none !important; }
+
+        /* Page Margins */
+        @page { margin: 1cm; size: A4; }
+    }
+</style>
+{% endblock %}
+

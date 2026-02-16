@@ -248,6 +248,28 @@ class Guest(models.Model):
         null=True,
         verbose_name=_('العنوان / Address')
     )
+
+    # Company Information
+    company_name = models.CharField(
+        max_length=200,
+        blank=True,
+        null=True,
+        verbose_name=_('اسم الشركة / Company Name')
+    )
+    
+    company_cr_number = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        verbose_name=_('السجل التجاري / CR Number')
+    )
+    
+    company_tax_number = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        verbose_name=_('الرقم الضريبي / Tax Number')
+    )
     
     notes = models.TextField(
         blank=True,

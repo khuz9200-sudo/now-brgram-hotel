@@ -10,9 +10,11 @@
                 <div class="d-flex justify-content-between align-items-center">
                 <h3><i class="fas fa-money-bill-wave me-2"></i>{% trans "إدارة المصاريف | Expenses Management" %}</h3>
                 <div>
+					{% if request.user.has_permission.add_expense %}
                     <a href="{% url 'expenses:create' %}" class="btn btn-primary me-2">
                         <i class="fas fa-plus me-2"></i>{% trans "إضافة مصروف جديد | Add New Expense" %}
                     </a>
+					{% endif %}
                     <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
                         <i class="fas fa-home me-2"></i>{% trans "لوحة التحكم | Dashboard" %}
                     </a>
@@ -29,6 +31,19 @@
         <div class="col-12">
             <div class="card">
                 <div class="card-body">
+                    <form method="get" class="row g-2 align-items-end mb-3 no-print">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label mb-1">{% trans "من" %}</label>
+                            <input type="date" name="start_date" value="{{ start_date }}" class="form-control">
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label mb-1">{% trans "إلى" %}</label>
+                            <input type="date" name="end_date" value="{{ end_date }}" class="form-control">
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <button type="submit" class="btn btn-primary w-100">{% trans "بحث" %}</button>
+                        </div>
+                    </form>
                     <div class="table-responsive">
                         <table class="table table-hover">
                             <thead class="table-light">
@@ -51,7 +66,7 @@
                                         <span class="badge bg-primary">{% bilingual_attr expense.category "name" %}</span>
                                     </td>
                                     <td>{{ expense.description|truncatewords:10 }}</td>
-                                    <td><strong class="text-danger">{{ expense.amount }} ر.ع | OMR</strong></td>
+                                    <td><strong class="text-danger">{{ expense.amount|floatformat:3 }} ر.ع | OMR</strong></td>
                                     <td>
                                         <span class="badge bg-secondary">
                                             {% if expense.payment_method == 'cash' %}{% trans "نقدي | Cash" %}
@@ -64,13 +79,17 @@
                                     <td>{{ expense.created_by.get_full_name|default:expense.created_by.username }}</td>
                                     <td>
                                         <div class="btn-group" role="group">
+                                            {% if request.user.has_permission.change_expense %}
                                             <a href="{% url 'expenses:edit' expense.pk %}" class="btn btn-sm btn-warning" title="{% trans 'تعديل | Edit' %}">
                                                 <i class="fas fa-edit"></i>
                                             </a>
+                                            {% endif %}
+                                            {% if request.user.has_permission.delete_expense %}
                                             <a href="{% url 'expenses:delete' expense.pk %}" class="btn btn-sm btn-danger" title="{% trans 'حذف | Delete' %}"
                                                onclick="return confirm('{% trans "هل أنت متأكد من حذف هذا المصروف؟ | Are you sure you want to delete this expense?" %}')">
                                                 <i class="fas fa-trash"></i>
                                             </a>
+                                            {% endif %}
                                         </div>
                                     </td>
                                 </tr>
@@ -87,6 +106,7 @@
                             </tbody>
                         </table>
                     </div>
+                    {% include 'includes/pagination.html' %}
                 </div>
             </div>
         </div>
@@ -97,7 +117,7 @@
         <div class="col-md-4">
             <div class="card bg-danger text-white">
                 <div class="card-body text-center">
-                    <h3>{{ expenses.count }}</h3>
+                    <h3>{{ expenses.paginator.count }}</h3>
                     <p class="mb-0">{% trans "إجمالي المصاريف | Total Expenses" %}</p>
                 </div>
             </div>

@@ -26,164 +26,107 @@
         </div>
     </div>
 
-    <div class="row">
+    <div class="row mb-5">
         <!-- Guest Information -->
-        <div class="col-md-6 mb-4">
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <h6 class="mb-0"><i class="fas fa-user me-2"></i>{% trans "معلومات النزيل | Guest Information" %}</h6>
-                </div>
-                <div class="card-body">
-                    <table class="table table-borderless">
-                        <tr>
-                            <th width="40%">{% trans "الاسم | Name" %}:</th>
-                            <td>{% bilingual_attr reservation.guest "name" %}</td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "الهاتف | Phone" %}:</th>
-                            <td><i class="fas fa-phone me-2"></i>{{ reservation.guest.phone }}</td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "رقم الهوية | ID Number" %}:</th>
-                            <td>{{ reservation.guest.id_number }}</td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "الجنسية | Nationality" %}:</th>
-                            <td>{{ reservation.guest.nationality|nationality_label }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+        <div class="col-md-3">
+             <div class="mb-2 text-muted small text-uppercase fw-bold border-bottom pb-1">{% trans "النزيل | Guest" %}</div>
+             <div class="fw-bold fs-5 mb-1 text-dark">
+                {% bilingual_attr reservation.guest "name" %}
+                {% if reservation.guest.tribe %}
+                <span class="ms-1 text-muted small">{{ reservation.guest.tribe }}</span>
+                {% endif %}
+             </div>
+             <div class="small text-secondary mb-1"><i class="fas fa-phone me-1"></i> {{ reservation.guest.phone }}</div>
+             <div class="small text-secondary"><i class="fas fa-passport me-1"></i> {{ reservation.guest.id_number }}</div>
+             <div class="badge bg-light text-dark border mt-2">{{ reservation.guest.nationality|nationality_label }}</div>
         </div>
-
+        
         <!-- Room Information -->
-        <div class="col-md-6 mb-4">
-            <div class="card">
-                <div class="card-header bg-info text-white">
-                    <h6 class="mb-0"><i class="fas fa-door-open me-2"></i>{% trans "معلومات الغرفة | Room Information" %}</h6>
-                </div>
-                <div class="card-body">
-                    <table class="table table-borderless">
-                        <tr>
-                            <th width="40%">{% trans "رقم الغرفة | Room Number" %}:</th>
-                            <td><span class="badge bg-info fs-6">{{ reservation.room.room_number }}</span></td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "المبنى | Building" %}:</th>
-                            <td>{% bilingual_attr reservation.room.building "name" %}</td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "نوع الغرفة | Room Type" %}:</th>
-                            <td>{{ reservation.room.get_room_type_display }}</td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "الطابق | Floor" %}:</th>
-                            <td>{{ reservation.room.floor }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="row">
-        <!-- Reservation Details -->
-        <div class="col-md-6 mb-4">
-            <div class="card">
-                <div class="card-header bg-success text-white">
-                    <h6 class="mb-0"><i class="fas fa-calendar me-2"></i>{% trans "تفاصيل الحجز | Reservation Details" %}</h6>
-                </div>
-                <div class="card-body">
-                    <table class="table table-borderless">
-                        <tr>
-                            <th width="40%">{% trans "تاريخ الدخول | Check-in Date" %}:</th>
-                            <td>{{ reservation.check_in|date:"Y-m-d" }}</td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "تاريخ الخروج | Check-out Date" %}:</th>
-                            <td>{{ reservation.check_out|date:"Y-m-d" }}</td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "المدة | Duration" %}:</th>
-                            <td><span class="badge bg-secondary">{{ reservation.duration_days }} {% trans "يوم | Day" %}</span></td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "تاريخ الإنشاء | Created Date" %}:</th>
-                            <td>{{ reservation.created_at|date:"Y-m-d H:i" }}</td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "أنشئ بواسطة | Created By" %}:</th>
-                            <td>{{ reservation.created_by.get_full_name|default:reservation.created_by.username }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+        <div class="col-md-3 border-start border-end">
+             <div class="mb-2 text-muted small text-uppercase fw-bold border-bottom pb-1">{% trans "الغرفة | Room" %}</div>
+             <div class="d-flex align-items-center mb-2">
+                 <span class="fs-4 fw-bold text-primary me-2">{{ reservation.room.room_number }}</span>
+                 <small class="text-muted">{{ reservation.room.get_room_type_display }}</small>
+             </div>
+             <div class="d-flex justify-content-between small mb-1">
+                 <span class="text-muted">{% trans "دخول" %}:</span>
+                 <span class="fw-bold">{{ reservation.check_in|date:"Y-m-d" }}</span>
+             </div>
+             <div class="d-flex justify-content-between small">
+                 <span class="text-muted">{% trans "تاريخ الخروج" %}:</span>
+                 <span class="fw-bold">{{ reservation.check_out|date:"Y-m-d" }}</span>
+             </div>
+             {% if reservation.actual_check_out %}
+             <div class="d-flex justify-content-between small text-danger mt-1">
+                 <span class="text-muted">{% trans "خروج فعلي" %}:</span>
+                 <span class="fw-bold">{{ reservation.actual_check_out|date:"Y-m-d H:i" }}</span>
+             </div>
+             {% else %}
+             <div class="mt-1">
+                 <span class="badge bg-success w-100">{% trans "نشط (مقيم حالياً)" %}</span>
+             </div>
+             {% endif %}
         </div>
 
-        <!-- Payment Information -->
-        <div class="col-md-6 mb-4">
-            <div class="card">
-                <div class="card-header bg-warning">
-                    <h6 class="mb-0"><i class="fas fa-money-bill me-2"></i>{% trans "معلومات الدفع | Payment Information" %}</h6>
-                </div>
-                <div class="card-body">
-                    <table class="table table-borderless">
-                        <tr>
-                            <th width="40%">{% trans "سعر الليلة | Price per Night" %}:</th>
-                            <td>{{ reservation.price_per_day }} ر.ع | OMR</td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "المجموع الفرعي | Subtotal" %}:</th>
-                            <td>{{ reservation.subtotal }} ر.ع | OMR</td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "الضريبة | Tax" %}:</th>
-                            <td>{{ reservation.tax_amount }} ر.ع | OMR</td>
-                        </tr>
-                        <tr>
-                            <th><strong>{% trans "الإجمالي | Total" %}:</strong></th>
-                            <td><strong class="text-primary fs-6">{{ reservation.total_amount }} ر.ع | OMR</strong></td>
-                        </tr>
-                        <tr>
-                            <th>{% trans "طريقة الدفع | Payment Method" %}:</th>
-                            <td>
-                                <span class="badge bg-info fs-6">
-                                    {{ reservation.get_payment_method_display }}
-                                </span>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+        <!-- Financial Summary -->
+        <div class="col-md-3 border-end">
+             <div class="mb-2 text-muted small text-uppercase fw-bold border-bottom pb-1">{% trans "المالية | Financial" %}</div>
+             <div class="d-flex align-items-baseline mb-2">
+                 <span class="fw-bold fs-4 text-success">{{ reservation.total_amount|floatformat:"-3" }}</span>
+                 <small class="ms-1 text-muted">ر.ع</small>
+             </div>
+             <div class="small text-muted mb-1">
+                 {% trans "السعر" %} ({{ reservation.get_booking_type_display }}): {{ reservation.price_per_day|floatformat:"-3" }}
+             </div>
+             <div class="small">
+                <span class="badge {% if reservation.payment_method == 'unpaid' %}bg-danger{% else %}bg-success{% endif %}">{{ reservation.get_payment_method_display }}</span>
+             </div>
+        </div>
+
+        <!-- Meta Info -->
+        <div class="col-md-3">
+             <div class="mb-2 text-muted small text-uppercase fw-bold border-bottom pb-1">{% trans "معلومات | Info" %}</div>
+             <div class="small text-muted mb-2">
+                <strong>ID:</strong> #{{ reservation.pk }}
+             </div>
+             <div class="small text-muted mb-2">
+                <i class="fas fa-clock me-1"></i> {{ reservation.created_at|date:"Y-m-d H:i" }}
+             </div>
+             <div class="small text-muted">
+                <i class="fas fa-user-edit me-1"></i> 
+                {% if reservation.created_by %}
+                    {{ reservation.created_by.get_full_name|default:reservation.created_by.get_username }}
+                {% else %}
+                    System
+                {% endif %}
+             </div>
         </div>
     </div>
 
     {% if reservation.notes %}
     <div class="row mb-4">
         <div class="col-12">
-            <div class="card">
-                <div class="card-header bg-secondary text-white">
-                    <h6 class="mb-0"><i class="fas fa-sticky-note me-2"></i>{% trans "ملاحظات | Notes" %}</h6>
-                </div>
-                <div class="card-body">
-                    {{ reservation.notes }}
-                </div>
+            <div class="alert alert-secondary border-0 shadow-sm">
+                <i class="fas fa-sticky-note me-2 text-muted"></i>
+                <strong>{% trans "ملاحظات" %}:</strong> {{ reservation.notes }}
             </div>
         </div>
     </div>
     {% endif %}
 
     {% if edit_logs %}
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header bg-light">
-                    <h6 class="mb-0"><i class="fas fa-history me-2"></i>{% trans "سجل التعديل" %}</h6>
-                </div>
-                <div class="card-body p-0">
+    <div class="accordion mb-4 shadow-sm" id="logsAccordion">
+        <div class="accordion-item border-0">
+            <h2 class="accordion-header" id="headingLogs">
+                <button class="accordion-button collapsed bg-white text-muted py-2" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLogs" aria-expanded="false" aria-controls="collapseLogs">
+                    <small><i class="fas fa-history me-2"></i>{% trans "سجل التعديلات (اضغط للعرض)" %}</small>
+                </button>
+            </h2>
+            <div id="collapseLogs" class="accordion-collapse collapse" aria-labelledby="headingLogs" data-bs-parent="#logsAccordion">
+                <div class="accordion-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-striped mb-0">
-                            <thead>
+                        <table class="table table-sm table-striped mb-0 small">
+                            <thead class="bg-light">
                                 <tr>
                                     <th>{% trans "التاريخ" %}</th>
                                     <th>{% trans "المستخدم" %}</th>
@@ -208,69 +151,222 @@
     {% endif %}
 
     <!-- Invoice Information -->
-    {% if reservation.invoices.exists %}
+    {% if reservation.invoices.all %}
     <div class="row">
         <div class="col-12">
             <div class="card border-success">
                 <div class="card-header bg-success text-white">
-                    <h6 class="mb-0"><i class="fas fa-file-invoice me-2"></i>{% trans "معلومات الفاتورة" %} | Invoice Information</h6>
+                    <h6 class="mb-0"><i class="fas fa-file-invoice-dollar me-2"></i>{% trans "سجل الفواتير والمدفوعات" %} | Invoices & Payments</h6>
                 </div>
                 <div class="card-body">
-                    {% with invoice=reservation.invoices.first %}
-                    <div class="row">
-                        <div class="col-md-6">
-                            <table class="table table-borderless">
-                                <tr>
-                                    <th width="40%">{% trans "رقم الفاتورة | Invoice Number" %}:</th>
-                                    <td><span class="badge bg-primary fs-6">{{ invoice.invoice_number }}</span></td>
-                                </tr>
-                                <tr>
-                                    <th>{% trans "تاريخ الإصدار | Issue Date" %}:</th>
-                                    <td>{{ invoice.invoice_date|date:"Y-m-d" }}</td>
-                                </tr>
-                                <tr>
-                                    <th>{% trans "طريقة الدفع | Payment Method" %}:</th>
-                                    <td>
-                                        <span class="badge bg-info fs-6">
-                                            {{ invoice.reservation.get_payment_method_display }}
-                                        </span>
-                                    </td>
-                                </tr>
-                            </table>
+                    {% for invoice in reservation.invoices.all %}
+                    <div class="card mb-3 shadow-sm {% if not forloop.last %}border-bottom pb-3{% endif %}">
+                        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                            <strong>{{ invoice.invoice_number }}</strong>
+                            <span class="badge {% if invoice.is_fully_paid %}bg-success{% else %}bg-danger{% endif %}">
+                                {% if invoice.is_fully_paid %}{% trans "مدفوع بالكامل | Paid" %}{% else %}{% trans "غير مدفوع / جزئي | Unpaid/Partial" %}{% endif %}
+                            </span>
                         </div>
-                        <div class="col-md-6">
-                            <table class="table table-borderless">
-                                <tr>
-                                    <th width="40%">{% trans "المجموع الفرعي | Subtotal" %}:</th>
-                                    <td>{{ invoice.subtotal|floatformat:2 }} ر.ع | OMR</td>
-                                </tr>
-                                <tr>
-                                    <th>{% trans "الضريبة | Tax" %}:</th>
-                                    <td>{{ invoice.tax_amount|floatformat:2 }} ر.ع | OMR</td>
-                                </tr>
-                                <tr>
-                                    <th><strong>{% trans "الإجمالي | Total" %}:</strong></th>
-                                    <td><strong class="text-success fs-6">{{ invoice.total|floatformat:2 }} ر.ع | OMR</strong></td>
-                                </tr>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="row mt-3">
-                        <div class="col-12">
-                            <div class="d-flex gap-2">
-                                    <a href="{% url 'invoices:auto_print' invoice.pk %}?next={% url 'reservations:detail' reservation.pk %}" class="btn btn-success">
-                                    <i class="fas fa-print me-2"></i>{% trans "طباعة الفاتورة" %} | Print Invoice
+                        <div class="card-body">
+                            <!-- Financial Summary Header -->
+                            <div class="row mb-4 text-center">
+                                <div class="col-md-4">
+                                    <div class="border rounded p-3 bg-light h-100">
+                                        <small class="text-muted text-uppercase fw-bold d-block mb-1">{% trans "الإجمالي" %} | Total</small>
+                                        <h4 class="mb-0 fw-bold text-dark">{{ invoice.total|floatformat:"-3" }} ر.ع</h4>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="border rounded p-3 bg-light h-100">
+                                        <small class="text-muted text-uppercase fw-bold d-block mb-1">{% trans "المدفوع" %} | Paid</small>
+                                        <h4 class="mb-0 fw-bold text-success">{{ invoice.amount_paid|floatformat:"-3" }} ر.ع</h4>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="border rounded p-3 bg-light h-100">
+                                        <small class="text-muted text-uppercase fw-bold d-block mb-1">{% trans "المتبقي" %} | Balance</small>
+                                        <h4 class="mb-0 fw-bold text-danger">{{ invoice.remaining_balance|floatformat:"-3" }} ر.ع</h4>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Comprehensive Record Title -->
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                                <h6 class="fw-bold m-0"><i class="fas fa-history me-2"></i>Room Financial Record</h6>
+                                <span class="badge bg-secondary">Transactions & Payments</span>
+                            </div>
+                            
+                            <!-- Comprehensive Table -->
+                            <div class="table-responsive mb-4">
+                                <table class="table table-hover table-bordered align-middle text-center shadow-sm">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 15%">Type</th>
+                                            <th style="width: 20%">Date & Time</th>
+                                            <th style="width: 30%">Receipt Details</th>
+                                            <th style="width: 15%">Amount</th>
+                                            <th style="width: 10%">User</th>
+                                            <th style="width: 10%">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Payments -->
+                                        {% for p in invoice.payments.all %}
+                                        <tr>
+                                            <td>
+                                                <span class="badge bg-success w-100 py-2"><i class="fas fa-receipt me-1"></i> Receipt</span>
+                                            </td>
+                                            <td class="fw-bold">
+                                                {{ p.payment_date|date:"Y-m-d" }}
+                                                <div class="small text-muted">{{ p.created_at|date:"H:i" }}</div>
+                                            </td>
+                                            <td class="text-start ps-3">
+                                                <div class="mb-1">
+                                                    <span class="fw-bold text-primary">Receipt Voucher #{{ p.id }}</span>
+                                                </div>
+                                                <div class="small mb-1">
+                                                    <span class="text-muted">Method:</span> 
+                                                    <span class="fw-bold text-dark">{{ p.get_payment_method_display }}</span>
+                                                </div>
+                                                {% if p.note %}
+                                                    <div class="small p-1 bg-light border rounded">
+                                                        <i class="fas fa-comment-dots text-muted me-1"></i>
+                                                        <span class="fst-italic text-dark">{{ p.note }}</span>
+                                                    </div>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <span class="text-success fw-bold fs-6">{{ p.amount|floatformat:"-3" }}</span>
+                                                <small class="text-muted d-block">OMR</small>
+                                            </td>
+                                            <td><small>{{ p.created_by|default:"System" }}</small></td>
+                                            <td>
+                                                <a href="{% url 'invoices:receipt_print' invoice.pk %}?payment_id={{ p.id }}" target="_blank" class="btn btn-outline-dark btn-sm w-100" title="Print Receipt">
+                                                    <i class="fas fa-print me-1"></i> Print
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+
+                                        <!-- Legacy Logs (if any, displayed as info logs) -->
+                                        {% for log in invoice.edit_logs.all %}
+                                        <tr>
+                                            <td>
+                                                <span class="badge bg-secondary w-100 py-2"><i class="fas fa-cog me-1"></i> System Log</span>
+                                            </td>
+                                            <td class="text-muted">{{ log.edited_at|date:"Y-m-d H:i" }}</td>
+                                            <td class="text-start ps-3 text-muted">
+                                                {{ log.note }}
+                                            </td>
+                                            <td><span class="text-muted">-</span></td>
+                                            <td><small>-</small></td>
+                                            <td><span class="text-muted">-</span></td>
+                                        </tr>
+                                        {% endfor %}
+
+                                        {% if not invoice.payments.exists and not invoice.edit_logs.exists %}
+                                        <tr>
+                                            <td colspan="6" class="text-center py-4 text-muted">No financial records found.</td>
+                                        </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Checkout Warning Section -->
+                            <div id="checkout-warning-{{ invoice.pk }}" class="alert alert-danger shadow-sm d-none">
+                                <div class="d-flex align-items-center">
+                                    <div class="fs-1 me-3"><i class="fas fa-user-clock"></i></div>
+                                    <div>
+                                        <h5 class="alert-heading fw-bold mb-1">{% trans "تنبيه وقت المغادرة" %} (Checkout Time Warning)</h5>
+                                        <p class="mb-0">
+                                            {% trans "تجاوز الوقت 3:00 م. يجب احتساب ليلة إضافية أو رسوم تأخير." %}<br>
+                                            <small class="text-muted">Time is past 03:00 PM. Extra night charges apply.</small>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <script>
+                                document.addEventListener('DOMContentLoaded', function() {
+                                    const paidAmount = parseFloat("{{ invoice.amount_paid }}");
+                                    const pricePerNight = parseFloat("{{ reservation.price_per_day }}");
+                                    
+                                    // Calculate how many days are covered by payment
+                                    // Assuming simple linear pricing (no weekends/special rates variation logic available here)
+                                    if (pricePerNight > 0) {
+                                        const paidDays = Math.floor(paidAmount / pricePerNight);
+                                        
+                                        // Get Check-in Date
+                                        // Parse YYYY-MM-DD
+                                        const checkInParts = "{{ reservation.check_in|date:'Y-m-d' }}".split('-');
+                                        // Note: Month is 0-indexed in JS
+                                        const checkInDate = new Date(checkInParts[0], checkInParts[1] - 1, checkInParts[2]);
+                                        
+                                        // Calculate "Paid Until" Date
+                                        const paidUntilDate = new Date(checkInDate);
+                                        paidUntilDate.setDate(paidUntilDate.getDate() + paidDays);
+                                        
+                                        // Current Date/Time
+                                        const now = new Date();
+                                        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                                        const currentHour = now.getHours();
+                                        
+                                        // Check Conditions
+                                        // 1. If today is the day coverage ends (or later)
+                                        // 2. AND time is past 15:00 (3 PM)
+                                        
+                                        const isCoverageEndingTodayOrPassed = today >= paidUntilDate;
+                                        const isLate = currentHour >= 15;
+                                        
+                                        // Debug logs if needed
+                                        // console.log("Paid Until:", paidUntilDate, "Today:", today, "Hour:", currentHour);
+                                        
+                                        if (isCoverageEndingTodayOrPassed) {
+                                            // If we are strictly ON the day coverage ends, we check time.
+                                            // If we are PAST the day, we are definitely late (already covered by usual unpaid balance logic?)
+                                            // User specifically asked about the "Day 2, 3 PM" scenario.
+                                            
+                                            // Logic: 
+                                            // Paid for 2 days. Checkin Day 1. Covers Day 1 night, Day 2 night? 
+                                            // No. Hotel nights:
+                                            // Day 1 Check-in -> Day 2 Check-out. (1 Night).
+                                            // If Paid 1 Night -> Paid until Day 2.
+                                            // On Day 2, Checkout is 12:00 or 15:00.
+                                            // If Day 2, Hour > 15 -> Late.
+                                            
+                                            // My checkIn is just Date.
+                                            // If paidDays = 1. paidUntil = CheckIn + 1. (e.g. Checkin 1st, PaidUntil 2nd).
+                                            // If Today == 2nd. And Hour >= 15. Show Warning.
+                                            
+                                            if (today.getTime() === paidUntilDate.getTime() && isLate) {
+                                                    document.getElementById('checkout-warning-{{ invoice.pk }}').classList.remove('d-none');
+                                            } else if (today > paidUntilDate) {
+                                                // Already overdue days ago, arguably warning applies or they have debt already shown.
+                                                // Let's show it to force attention.
+                                                document.getElementById('checkout-warning-{{ invoice.pk }}').classList.remove('d-none');
+                                            }
+                                        }
+                                    }
+                                });
+                            </script>
+                            <div class="d-flex gap-2 mt-2">
+                                <a href="{% url 'invoices:settle' invoice.pk %}?next={% url 'reservations:detail' reservation.pk %}" class="btn btn-sm btn-outline-success">
+                                    <i class="fas fa-money-bill-wave me-1"></i>{% trans "تسجيل دفعة | Add Payment" %}
                                 </a>
-                                <a href="{% url 'invoices:detail' invoice.pk %}" class="btn btn-info">
-                                    <i class="fas fa-eye me-2"></i>{% trans "عرض الفاتورة" %} | View Invoice
+                                <a href="{% url 'invoices:auto_print' invoice.pk %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-print me-1"></i>{% trans "طباعة | Print" %}
                                 </a>
-                                <a href="{% url 'invoices:pdf' invoice.pk %}" class="btn btn-danger" target="_blank">
-                                    <i class="fas fa-file-pdf me-2"></i>{% trans "تحميل PDF" %} | Download PDF
+                                <a href="{% url 'invoices:receipt_print' invoice.pk %}" target="_blank" class="btn btn-sm btn-outline-dark">
+                                    <i class="fas fa-file-invoice me-1"></i>{% trans "سند قبض | Receipt" %}
+                                </a>
+                                <a href="{% url 'invoices:detail' invoice.pk %}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-eye me-1"></i>{% trans "عرض التفاصيل | View Details" %}
                                 </a>
                             </div>
                         </div>
                     </div>
-                    {% endwith %}
+                    {% endfor %}
                 </div>
             </div>
         </div>

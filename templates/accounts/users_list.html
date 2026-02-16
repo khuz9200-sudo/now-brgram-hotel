@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% load i18n %}
+{% load i18n bilingual_tags %}
 
 {% block title %}{% trans "المستخدمون | Users" %} - {{ block.super }}{% endblock %}
 
@@ -167,14 +167,22 @@
                                             <a href="#" class="btn btn-sm btn-info" title="{% trans 'عرض | View' %}">
                                                 <i class="fas fa-eye"></i>
                                             </a>
-                                            <a href="#" class="btn btn-sm btn-warning" title="{% trans 'تعديل | Edit' %}">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
+                                            <span class="btn btn-sm btn-warning disabled" title="{% trans 'الصلاحيات | Permissions' %}">
+                                                <i class="fas fa-user-shield"></i>
+                                            </span>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" title="{% trans 'تعديل المستخدم | Edit User' %}" data-bs-toggle="modal" data-bs-target="#editUserModal-{{ user.id }}">
+                                                <i class="fas fa-user-edit"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" title="{% trans 'تغيير كلمة المرور | Reset Password' %}" data-bs-toggle="modal" data-bs-target="#passwordModal-{{ user.id }}">
+                                                <i class="fas fa-key me-1"></i>{% trans "تغيير كلمة المرور" %}
+                                            </button>
                                             {% if user != request.user %}
-                                                          <a href="#" class="btn btn-sm btn-danger" title="{% trans 'حذف | Delete' %}"
-                                                              onclick="return confirm('{% trans "هل أنت متأكد من حذف هذا المستخدم؟ | Are you sure you want to delete this user?" %}')">
-                                                <i class="fas fa-trash"></i>
-                                            </a>
+                                            <form method="post" action="{% url 'accounts:user_delete' user.id %}" class="d-inline" onsubmit="return confirm('{% trans "هل أنت متأكد من حذف هذا المستخدم؟ | Are you sure you want to delete this user?" %}')">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-sm btn-danger" title="{% trans 'حذف | Delete' %}">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
                                             {% endif %}
                                         </div>
                                     </td>
@@ -196,7 +204,84 @@
     </div>
 </div>
 
-<!-- Add User Modal -->
+<!-- Permissions Matrix -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-user-shield me-2"></i>
+                    {% trans "جدول الصلاحيات | Permissions Matrix" %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width: 120px;">{% trans "المستخدم | User" %}</th>
+                                {% for key, label in permission_labels %}
+                                    <th class="text-center" style="min-width: 60px;" title="{{ label }}">
+                                        <small>{{ label|truncatechars:15 }}</small>
+                                    </th>
+                                {% endfor %}
+                                <th class="text-center" style="min-width: 50px;">{% trans "حفظ | Save" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>
+                                    <strong>{{ user.username }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ user.get_role_display }}</small>
+                                </td>
+                                {% for key, label in permission_labels %}
+                                    <td class="text-center">
+                                        <div class="form-check" style="margin: 0; padding: 0;">
+                                            <input 
+                                                type="checkbox" 
+                                                class="form-check-input perm-checkbox" 
+                                                id="perm_{{ user.id }}_{{ key }}"
+                                                data-user-id="{{ user.id }}"
+                                                data-perm-key="{{ key }}"
+                                            {% if user|has_perm:key %}checked{% endif %}
+                                                {% if user.role == 'admin' %}disabled{% endif %}
+                                                style="cursor: pointer; width: 18px; height: 18px;">
+                                        </div>
+                                    </td>
+                                {% endfor %}
+                                <td class="text-center">
+                                    {% if user.role == 'admin' %}
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-lock"></i> {% trans "Admin" %}
+                                        </span>
+                                    {% else %}
+                                        <button 
+                                            type="button" 
+                                            class="btn btn-sm btn-success save-perms-btn"
+                                            data-user-id="{{ user.id }}"
+                                            data-username="{{ user.username }}">
+                                            <i class="fas fa-save"></i>
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden form for saving permissions -->
+<form id="permissionsForm" method="post" style="display: none;">
+    {% csrf_token %}
+</form>
+
+
 <div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -208,19 +293,19 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <form method="post" action="#">
+                <form method="post" action="{% url 'accounts:user_add' %}">
                     {% csrf_token %}
                     <div class="mb-3">
                         <label class="form-label">{% trans "اسم المستخدم" %}</label>
                         <input type="text" class="form-control" name="username" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">{% trans "البريد الإلكتروني" %}</label>
-                        <input type="email" class="form-control" name="email" required>
-                    </div>
-                    <div class="mb-3">
                         <label class="form-label">{% trans "كلمة المرور" %}</label>
                         <input type="password" class="form-control" name="password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{% trans "البريد الإلكتروني" %}</label>
+                        <input type="email" class="form-control" name="email" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">{% trans "الدور" %}</label>
@@ -250,6 +335,107 @@
     </div>
 </div>
 
+{% for user in users %}
+<!-- Reset Password Modal -->
+<div class="modal fade" id="passwordModal-{{ user.id }}" tabindex="-1" aria-labelledby="passwordModalLabel-{{ user.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-secondary text-white">
+                <h5 class="modal-title" id="passwordModalLabel-{{ user.id }}">
+                    <i class="fas fa-key me-2"></i>
+                    {% trans "تغيير كلمة المرور | Reset Password" %} - {{ user.username }}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{% url 'accounts:user_reset_password' user.id %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">{% trans "كلمة مرور جديدة | New Password" %}</label>
+                        <input type="password" class="form-control" name="new_password" required>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-2"></i>
+                            {% trans "إلغاء" %}
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>
+                            {% trans "حفظ" %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal-{{ user.id }}" tabindex="-1" aria-labelledby="editUserModalLabel-{{ user.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="editUserModalLabel-{{ user.id }}">
+                    <i class="fas fa-user-edit me-2"></i>
+                    {% trans "تعديل بيانات المستخدم | Edit User" %} - {{ user.username }}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{% url 'accounts:user_update' user.id %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">{% trans "اسم المستخدم | Username" %}</label>
+                        <input type="text" class="form-control" name="username" value="{{ user.username }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{% trans "البريد الإلكتروني | Email" %}</label>
+                        <input type="email" class="form-control" name="email" value="{{ user.email|default:'' }}">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{% trans "الاسم الأول | First Name" %}</label>
+                            <input type="text" class="form-control" name="first_name" value="{{ user.first_name|default:'' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{% trans "اسم العائلة | Last Name" %}</label>
+                            <input type="text" class="form-control" name="last_name" value="{{ user.last_name|default:'' }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{% trans "رقم الهاتف | Phone" %}</label>
+                        <input type="text" class="form-control" name="phone" value="{{ user.phone|default:'' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{% trans "الدور | Role" %}</label>
+                        <select class="form-select" name="role" required>
+                            <option value="employee" {% if user.role == 'employee' %}selected{% endif %}>{% trans "موظف" %}</option>
+                            <option value="manager" {% if user.role == 'manager' %}selected{% endif %}>{% trans "مسؤول النظام" %}</option>
+                            <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>{% trans "مدير النظام" %}</option>
+                        </select>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="active-{{ user.id }}" name="is_active" {% if user.is_active %}checked{% endif %}>
+                        <label class="form-check-label" for="active-{{ user.id }}">{% trans "نشط | Active" %}</label>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-2"></i>
+                            {% trans "إلغاء" %}
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>
+                            {% trans "حفظ" %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endfor %}
+
 <style>
     .table th {
         white-space: nowrap;
@@ -258,6 +444,11 @@
     .btn-group .btn {
         padding: 0.25rem 0.5rem;
     }
+
+    .perm-toggle .btn {
+        min-width: 32px;
+    }
+
 
     .card {
         border: none;
@@ -269,5 +460,57 @@
         padding: 0.35rem 0.65rem;
     }
 </style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle save permissions button click
+    document.querySelectorAll('.save-perms-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const userId = this.dataset.userId;
+            
+            // Create a form and submit it
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/accounts/users/${userId}/permissions/`;
+            form.style.display = 'none';
+            
+            // Add CSRF token from hidden form
+            const csrfForm = document.getElementById('permissionsForm');
+            const csrfInput = csrfForm ? csrfForm.querySelector('input[name="csrfmiddlewaretoken"]') : null;
+            if (csrfInput) {
+                const csrfClone = csrfInput.cloneNode(true);
+                form.appendChild(csrfClone);
+            }
+            
+            // Collect all checked permissions for this user
+            const permissionChecks = document.querySelectorAll(`.perm-checkbox[data-user-id="${userId}"]`);
+            
+            // Add permissions to form
+            permissionChecks.forEach(checkbox => {
+                const permKey = checkbox.dataset.permKey;
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = permKey;
+                input.value = checkbox.checked ? 'on' : 'off';
+                form.appendChild(input);
+            });
+            
+            // Append form to body and submit
+            document.body.appendChild(form);
+            form.submit();
+        });
+    });
+    
+    // Disable checkboxes for admin users
+    document.querySelectorAll('.perm-checkbox[disabled]').forEach(checkbox => {
+        checkbox.style.cursor = 'not-allowed';
+        checkbox.style.opacity = '0.5';
+    });
+});
+</script>
 {% endblock %}
 

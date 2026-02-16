@@ -1,7 +1,33 @@
 """
 Custom Middleware
 """
+from django.http import HttpResponseNotFound
 from accounts.models import AuditLog
+
+
+class BlockBotsMiddleware:
+    """
+    Middleware to block common bot scanners (WordPress, PHP, Env files, etc.)
+    Blocking them early saves CPU/RAM and prevents log spam.
+    """
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self.blocked_substrings = [
+            '.php', '.env', '.git', 'wp-admin', 'wp-includes',
+            'wp-content', 'action=', 'setup-config', 'phpmyadmin',
+            '.asp', '.aspx', '.jsp', 'cgi-bin', '.well-known',
+            'favicon.ico'  # Optional: reduce log spam if you don't have one
+        ]
+
+    def __call__(self, request):
+        path = request.path.lower()
+        
+        # Immediate block for suspicious paths
+        if any(s in path for s in self.blocked_substrings):
+             # Return minimal 404 response immediately
+             return HttpResponseNotFound("Not Found")
+             
+        return self.get_response(request)
 
 
 class AuditLogMiddleware:

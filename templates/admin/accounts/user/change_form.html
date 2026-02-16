@@ -1,0 +1,13 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% block content %}
+{% if original and not is_popup %}
+<div style="margin: 0 0 16px;">
+    <a href="password/" class="button">
+        {% trans "Change password" %}
+    </a>
+</div>
+{% endif %}
+{{ block.super }}
+{% endblock %}

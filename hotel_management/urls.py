@@ -3,11 +3,32 @@ URL configuration for hotel_management project.
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.http import HttpResponse
 from django.conf import settings
 from django.conf.urls.static import static
 from django.conf.urls.i18n import i18n_patterns
+from reservations.views import scan_import_guest
+
+def health_check(request):
+
+    return HttpResponse("OK")
+
+
+def plain_page(request):
+    return HttpResponse(
+        "<html><head><meta charset='utf-8'></head>"
+        "<body style='font-family: Arial, sans-serif; background:#fff; color:#111;'>"
+        "<h1>Plain OK</h1><p>Rendering HTML without templates or CSS.</p>"
+        "</body></html>",
+        content_type="text/html",
+    )
+
 
 urlpatterns = [
+    path('health/', health_check),
+    path('plain/', plain_page),
+    # API endpoint for scanner agent (Excluded from i18n to prevent redirects)
+    path('reservations/scan/import/', scan_import_guest),
     path('admin/', admin.site.urls),
     path('i18n/', include('django.conf.urls.i18n')),
 ]
@@ -24,8 +45,12 @@ urlpatterns += i18n_patterns(
     path('payroll/', include('payroll.urls')),
 )
 
-# Serve media files in development
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+from django.views.static import serve
+from django.urls import re_path
+
+# Serve media files in both development and production (since using Waitress directly)
+urlpatterns += [
+    re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    re_path(r'^static/(?P<path>.*)$', serve, {'document_root': settings.STATIC_ROOT}),
+]
 

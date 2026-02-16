@@ -34,8 +34,8 @@
                     <label class="form-label">{% trans "الفندق | Hotel" %}</label>
                     <select name="hotel" class="form-select">
                         <option value="">{% trans "الكل | All" %}</option>
-                        <option value="hotel1" {% if selected_hotel_choice == 'hotel1' %}selected{% endif %}>{% trans "فندق 1 | Hotel 1" %}</option>
-                        <option value="hotel2" {% if selected_hotel_choice == 'hotel2' %}selected{% endif %}>{% trans "فندق 2 | Hotel 2" %}</option>
+                        <option value="hotel1" {% if selected_hotel_choice == 'hotel1' %}selected{% endif %}>{% trans "Hotel 1" %}</option>
+                        <option value="hotel2" {% if selected_hotel_choice == 'hotel2' %}selected{% endif %}>{% trans "Hotel 2" %}</option>
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -64,15 +64,15 @@
                 <tbody>
                     <tr>
                         <th>{% trans "الإيرادات | Revenues" %}</th>
-                        <td class="text-end"><strong>{{ total_revenue|floatformat:2 }} ر.ع | OMR</strong></td>
+                        <td class="text-end"><strong>{{ total_revenue|floatformat:"-3" }} ر.ع | OMR</strong></td>
                     </tr>
                     <tr>
                         <th>{% trans "المصاريف | Expenses" %}</th>
-                        <td class="text-end"><strong>{{ total_expenses|floatformat:2 }} ر.ع | OMR</strong></td>
+                        <td class="text-end"><strong>{{ total_expenses|floatformat:"-3" }} ر.ع | OMR</strong></td>
                     </tr>
                     <tr class="table-primary">
                         <th>{% trans "صافي الربح | Net Profit" %}</th>
-                        <td class="text-end"><strong>{{ net_profit|floatformat:2 }} ر.ع | OMR</strong></td>
+                        <td class="text-end"><strong>{{ net_profit|floatformat:"-3" }} ر.ع | OMR</strong></td>
                     </tr>
                 </tbody>
             </table>

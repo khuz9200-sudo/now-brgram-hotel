@@ -1,69 +1,11 @@
 """
-Core Models: Building, Room, SystemSettings
+Core Models: Room, SystemSettings
 """
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.utils import timezone
 from django.core.validators import MinValueValidator
 from decimal import Decimal
-
-
-class Building(models.Model):
-    """
-    Building model for managing multiple buildings
-    """
-    name_ar = models.CharField(
-        max_length=100,
-        verbose_name=_('الاسم بالعربية / Name (Arabic)')
-    )
-    
-    name_en = models.CharField(
-        max_length=100,
-        verbose_name=_('الاسم بالإنجليزية / Name (English)')
-    )
-    
-    code = models.CharField(
-        max_length=10,
-        unique=True,
-        verbose_name=_('الرمز / Code'),
-        help_text=_('رمز فريد للمبنى / Unique building code')
-    )
-    
-    address = models.TextField(
-        blank=True,
-        null=True,
-        verbose_name=_('العنوان / Address')
-    )
-    
-    is_active = models.BooleanField(
-        default=True,
-        verbose_name=_('نشط / Active')
-    )
-    
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_('تاريخ الإنشاء / Created At'))
-    updated_at = models.DateTimeField(auto_now=True, verbose_name=_('تاريخ التحديث / Updated At'))
-    
-    class Meta:
-        verbose_name = _('مبنى / Building')
-        verbose_name_plural = _('المباني / Buildings')
-        ordering = ['code']
-    
-    def __str__(self):
-        return f"{self.name_ar} ({self.code})"
-    
-    def get_name(self, language='ar'):
-        """Get building name in specified language"""
-        return self.name_ar if language == 'ar' else self.name_en
-    
-    @property
-    def total_rooms(self):
-        """Get total number of rooms in building"""
-        return self.rooms.count()
-    
-    @property
-    def available_rooms(self):
-        """Get number of available rooms"""
-        return self.rooms.filter(status='available').count()
 
 
 class Room(models.Model):
@@ -85,15 +27,9 @@ class Room(models.Model):
         ('family', _('عائلية / Family')),
     ]
     
-    building = models.ForeignKey(
-        Building,
-        on_delete=models.CASCADE,
-        related_name='rooms',
-        verbose_name=_('المبنى / Building')
-    )
-    
     room_number = models.CharField(
         max_length=10,
+        unique=True,
         verbose_name=_('رقم الغرفة / Room Number')
     )
     
@@ -135,11 +71,10 @@ class Room(models.Model):
     class Meta:
         verbose_name = _('غرفة / Room')
         verbose_name_plural = _('الغرف / Rooms')
-        ordering = ['building', 'room_number']
-        unique_together = ['building', 'room_number']
+        ordering = ['room_number']
     
     def __str__(self):
-        return f"{self.building.code}-{self.room_number}"
+        return f"{self.room_number}"
 
     def get_active_reservation(self):
         """Get the active (not checked out) reservation for this room"""

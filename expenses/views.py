@@ -5,6 +5,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils.translation import gettext as _
+from django.core.paginator import Paginator
+from django.utils import timezone
+from datetime import datetime
 from .models import Expense, ExpenseCategory, MunicipalFee, ExpenseEditLog
 from .forms import ExpenseForm
 
@@ -14,16 +17,40 @@ def expenses_list(request):
     """
     List all expenses
     """
-    if not request.user.check_permission('manage_expenses'):
+    if not request.user.check_permission('view_expense'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
     
     expenses = Expense.objects.select_related(
         'category', 'created_by'
     ).order_by('-expense_date')
-    
+
+    start_date = request.GET.get('start_date')
+    end_date = request.GET.get('end_date')
+
+    has_filters = any([start_date, end_date])
+
+    if not has_filters:
+        today = timezone.localdate()
+        start_date = today.replace(day=1).strftime('%Y-%m-%d')
+        end_date = today.strftime('%Y-%m-%d')
+        expenses = expenses.filter(expense_date__gte=start_date, expense_date__lte=end_date)
+    else:
+        if start_date:
+            expenses = expenses.filter(expense_date__gte=start_date)
+        if end_date:
+            expenses = expenses.filter(expense_date__lte=end_date)
+
+    paginator = Paginator(expenses, 50)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
     context = {
-        'expenses': expenses,
+        'expenses': page_obj,
+        'page_obj': page_obj,
+        'is_paginated': True,
+        'start_date': start_date,
+        'end_date': end_date,
     }
     
     return render(request, 'expenses/list.html', context)
@@ -34,7 +61,7 @@ def expense_create(request):
     """
     Create a new expense
     """
-    if not request.user.check_permission('manage_expenses'):
+    if not request.user.check_permission('add_expense'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
@@ -62,7 +89,7 @@ def expense_edit(request, pk):
     """
     Edit an existing expense
     """
-    if not request.user.check_permission('manage_expenses'):
+    if not request.user.check_permission('change_expense'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
@@ -134,7 +161,7 @@ def expense_delete(request, pk):
     """
     Delete an expense
     """
-    if not request.user.check_permission('manage_expenses'):
+    if not request.user.check_permission('delete_expense'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 

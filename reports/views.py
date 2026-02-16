@@ -10,11 +10,11 @@ from django.utils.translation import gettext as _
 from django.db.models import Sum, Count
 from django.utils import timezone
 from datetime import datetime, timedelta
+from decimal import Decimal
 from reservations.models import Reservation
-from invoices.models import Invoice, InvoiceEditLog
+from invoices.models import Invoice, InvoiceEditLog, Payment
 from expenses.models import Expense, ExpenseEditLog
 from reservations.models import ReservationEditLog
-from core.models import Building
 from guests.models import Guest
 
 
@@ -42,7 +42,6 @@ def financial_report(request):
     # Get date range from request
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
-    building_id = request.GET.get('building')
     hotel_choice = request.GET.get('hotel')
     
     if not start_date or not end_date:
@@ -55,14 +54,14 @@ def financial_report(request):
         end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
     
 
-    # Get revenue (exclude unpaid invoices from revenue totals)
-    revenue_query = Invoice.objects.filter(
-        invoice_date__gte=start_date,
-        invoice_date__lte=end_date
-    ).exclude(payment_method=Invoice.PAYMENT_METHOD_UNPAID)
+    # Get revenue (calculated from Actual Payments for accuracy)
+    payments_query = Payment.objects.filter(
+        payment_date__gte=start_date,
+        payment_date__lte=end_date
+    )
 
     if hotel_choice in ['hotel1', 'hotel2']:
-        revenue_query = revenue_query.filter(hotel_choice=hotel_choice)
+        payments_query = payments_query.filter(invoice__hotel_choice=hotel_choice)
     
     # Get expenses
     expenses_query = Expense.objects.filter(
@@ -70,16 +69,9 @@ def financial_report(request):
         expense_date__lte=end_date
     )
     
-    # Filter by building if specified
-    if building_id:
-        revenue_query = revenue_query.filter(reservation__room__building_id=building_id)
-        expenses_query = expenses_query.filter(building_id=building_id)
-    
-    total_revenue = revenue_query.aggregate(total=Sum('total'))['total'] or 0
+    total_revenue = payments_query.aggregate(total=Sum('amount'))['total'] or 0
     total_expenses = expenses_query.aggregate(total=Sum('amount'))['total'] or 0
     net_profit = total_revenue - total_expenses
-    
-    buildings = Building.objects.filter(is_active=True)
     
     context = {
         'start_date': start_date,
@@ -87,8 +79,6 @@ def financial_report(request):
         'total_revenue': total_revenue,
         'total_expenses': total_expenses,
         'net_profit': net_profit,
-        'buildings': buildings,
-        'selected_building': building_id,
         'selected_hotel_choice': hotel_choice,
     }
     
@@ -119,32 +109,25 @@ def income_statement_report(request):
         return redirect('core:dashboard')
 
     start_date, end_date = _get_date_range(request)
-    building_id = request.GET.get('building')
     hotel_choice = request.GET.get('hotel')
 
 
-    revenue_query = Invoice.objects.filter(
-        invoice_date__gte=start_date,
-        invoice_date__lte=end_date
-    ).exclude(payment_method=Invoice.PAYMENT_METHOD_UNPAID)
+    payments_query = Payment.objects.filter(
+        payment_date__gte=start_date,
+        payment_date__lte=end_date
+    )
 
     if hotel_choice in ['hotel1', 'hotel2']:
-        revenue_query = revenue_query.filter(hotel_choice=hotel_choice)
+        payments_query = payments_query.filter(invoice__hotel_choice=hotel_choice)
 
     expenses_query = Expense.objects.filter(
         expense_date__gte=start_date,
         expense_date__lte=end_date
     )
 
-    if building_id:
-        revenue_query = revenue_query.filter(reservation__room__building_id=building_id)
-        expenses_query = expenses_query.filter(building_id=building_id)
-
-    total_revenue = revenue_query.aggregate(total=Sum('total'))['total'] or 0
+    total_revenue = payments_query.aggregate(total=Sum('amount'))['total'] or 0
     total_expenses = expenses_query.aggregate(total=Sum('amount'))['total'] or 0
     net_profit = total_revenue - total_expenses
-
-    buildings = Building.objects.filter(is_active=True)
 
     context = {
         'start_date': start_date,
@@ -152,8 +135,6 @@ def income_statement_report(request):
         'total_revenue': total_revenue,
         'total_expenses': total_expenses,
         'net_profit': net_profit,
-        'buildings': buildings,
-        'selected_building': building_id,
         'selected_hotel_choice': hotel_choice,
     }
 
@@ -170,35 +151,28 @@ def balance_sheet_report(request):
         return redirect('core:dashboard')
 
     start_date, end_date = _get_date_range(request)
-    building_id = request.GET.get('building')
     hotel_choice = request.GET.get('hotel')
 
 
-    revenue_query = Invoice.objects.filter(
-        invoice_date__gte=start_date,
-        invoice_date__lte=end_date
-    ).exclude(payment_method=Invoice.PAYMENT_METHOD_UNPAID)
+    payments_query = Payment.objects.filter(
+        payment_date__gte=start_date,
+        payment_date__lte=end_date
+    )
 
     if hotel_choice in ['hotel1', 'hotel2']:
-        revenue_query = revenue_query.filter(hotel_choice=hotel_choice)
+        payments_query = payments_query.filter(invoice__hotel_choice=hotel_choice)
 
     expenses_query = Expense.objects.filter(
         expense_date__gte=start_date,
         expense_date__lte=end_date
     )
 
-    if building_id:
-        revenue_query = revenue_query.filter(reservation__room__building_id=building_id)
-        expenses_query = expenses_query.filter(building_id=building_id)
-
-    total_revenue = revenue_query.aggregate(total=Sum('total'))['total'] or 0
+    total_revenue = payments_query.aggregate(total=Sum('amount'))['total'] or 0
     total_expenses = expenses_query.aggregate(total=Sum('amount'))['total'] or 0
 
     assets = total_revenue - total_expenses
     liabilities = 0
     equity = assets - liabilities
-
-    buildings = Building.objects.filter(is_active=True)
 
     context = {
         'start_date': start_date,
@@ -206,8 +180,6 @@ def balance_sheet_report(request):
         'assets': assets,
         'liabilities': liabilities,
         'equity': equity,
-        'buildings': buildings,
-        'selected_building': building_id,
         'selected_hotel_choice': hotel_choice,
     }
 
@@ -334,6 +306,9 @@ def edits_report(request):
         entries = [e for e in entries if q.lower() in (e['note'] or '').lower() or q.lower() in str(e['ref']).lower()]
 
     if export == 'csv':
+        if not request.user.check_permission('export_reports'):
+            messages.error(request, _('ليس لديك صلاحية لتصدير التقارير'))
+            return redirect('reports:edits')
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = 'attachment; filename="edits_report.csv"'
         writer = csv.writer(response)
@@ -358,4 +333,171 @@ def edits_report(request):
     }
 
     return render(request, 'reports/edits.html', context)
+
+
+@login_required
+def daily_closing_report(request):
+    """
+    Daily Closing Report (End of Shift)
+    """
+    if not request.user.check_permission('view_reports'):
+        messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
+        return redirect('core:dashboard')
+
+    # Default to today (Local Time)
+    today = timezone.localtime(timezone.now()).date()
+    start_date_str = request.GET.get('start_date')
+    end_date_str = request.GET.get('end_date')
+
+    # Legacy 'date' param support
+    single_date_str = request.GET.get('date')
+
+    if start_date_str:
+        try:
+            start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            start_date = today
+    elif single_date_str:
+        try:
+            start_date = datetime.strptime(single_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            start_date = today
+    else:
+        start_date = today
+
+    if end_date_str:
+        try:
+            end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            end_date = today
+    elif single_date_str:
+         try:
+            end_date = datetime.strptime(single_date_str, '%Y-%m-%d').date()
+         except ValueError:
+            end_date = today
+    else:
+        end_date = today
+
+    # Filter Data
+    invoices = Invoice.objects.filter(invoice_date__range=[start_date, end_date]).select_related('reservation', 'reservation__guest').order_by('-id')
+    expenses = Expense.objects.filter(expense_date__range=[start_date, end_date]).order_by('-id')
+
+    # Revenue breakdown
+    total_revenue = invoices.aggregate(Sum('total'))['total__sum'] or Decimal('0.00')
+
+    cash_revenue = invoices.filter(payment_method='cash').aggregate(Sum('total'))['total__sum'] or Decimal('0.00')
+    visa_revenue = invoices.filter(payment_method='visa').aggregate(Sum('total'))['total__sum'] or Decimal('0.00')
+    bank_revenue = invoices.filter(payment_method='bank_transfer').aggregate(Sum('total'))['total__sum'] or Decimal('0.00')
+    unpaid_revenue = invoices.filter(payment_method='unpaid').aggregate(Sum('total'))['total__sum'] or Decimal('0.00')
+
+    # Expenses breakdown
+    total_expenses = expenses.aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+    cash_expenses = expenses.filter(payment_method='cash').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+
+    # Net Cash in Box calculation
+    net_cash_box = cash_revenue - cash_expenses
+
+    context = {
+        'start_date': start_date,
+        'end_date': end_date,
+        'invoices': invoices,
+        'expenses': expenses,
+        'total_revenue': total_revenue,
+        'cash_revenue': cash_revenue,
+        'visa_revenue': visa_revenue,
+        'bank_revenue': bank_revenue,
+        'unpaid_revenue': unpaid_revenue,
+        'total_expenses': total_expenses,
+        'cash_expenses': cash_expenses,
+        'net_cash_box': net_cash_box,
+    }
+
+    return render(request, 'reports/daily_closing.html', context)
+
+
+@login_required
+def tax_report(request):
+    """
+    Municipal Tax Report - Shows all invoices with municipal tax (5%) calculation
+    """
+    if not request.user.check_permission('view_reports'):
+        messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
+        return redirect('core:dashboard')
+
+    start_date, end_date = _get_date_range(request)
+    hotel_choice = request.GET.get('hotel')
+
+    # Get all invoices with related data
+    invoices = Invoice.objects.select_related(
+        'reservation__guest',
+        'reservation__room'
+    ).filter(
+        invoice_date__gte=start_date,
+        invoice_date__lte=end_date
+    )
+
+    if hotel_choice in ['hotel1', 'hotel2']:
+        invoices = invoices.filter(hotel_choice=hotel_choice)
+
+    # Convert to list and sort by numeric part of invoice_number
+    invoices_list = list(invoices)
+    invoices_list.sort(key=lambda x: int(x.invoice_number.split('-')[-1]))
+
+    # Calculate tax data for each invoice
+    tax_rate = Decimal('5.00')  # 5% municipal tax
+    invoice_data = []
+    total_subtotal = Decimal('0.00')
+    total_tax = Decimal('0.00')
+    total_amount = Decimal('0.00')
+
+    for invoice in invoices_list:
+        if not hasattr(invoice, 'reservation') or not invoice.reservation:
+            continue
+
+        guest = invoice.reservation.guest
+        room = invoice.reservation.room
+
+        # Calculate municipal tax (5%)
+        municipal_tax = invoice.subtotal * (tax_rate / 100)
+
+        if room:
+            room_number = room.room_number
+        else:
+            room_number = '-'
+
+        if guest:
+            guest_name = guest.name_ar
+        else:
+            guest_name = _('غير معروف')
+
+        municipal_tax = invoice.subtotal * (tax_rate / 100)
+
+        invoice_data.append({
+            'invoice_number': invoice.invoice_number,
+            'invoice': invoice,
+            'guest_name': guest_name,
+            'room_number': room_number,
+            'check_in_date': invoice.reservation.check_in.date() if invoice.reservation.check_in else None,
+            'subtotal': invoice.subtotal,
+            'municipal_tax': municipal_tax,
+            'total_with_tax': invoice.subtotal + municipal_tax,
+        })
+
+        total_subtotal += invoice.subtotal
+        total_tax += municipal_tax
+        total_amount += invoice.subtotal + municipal_tax
+
+    context = {
+        'start_date': start_date,
+        'end_date': end_date,
+        'invoice_data': invoice_data,
+        'total_subtotal': total_subtotal,
+        'total_tax': total_tax,
+        'total_amount': total_amount,
+        'selected_hotel_choice': hotel_choice,
+    }
+
+    return render(request, 'reports/tax_report.html', context)
+
+
 

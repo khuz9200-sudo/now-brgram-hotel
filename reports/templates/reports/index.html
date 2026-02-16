@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% trans "التقارير" %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">
+            <i class="fas fa-chart-bar me-2 text-primary"></i>
+            {% trans "التقارير" %}
+        </h1>
+        <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-right me-1"></i> {% trans "عودة للرئيسية" %}
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Daily Closing (New) -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-left-primary">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="icon-circle bg-primary text-white p-3 rounded-circle me-3">
+                            <i class="fas fa-cash-register fa-2x"></i>
+                        </div>
+                        <h5 class="card-title mb-0 font-weight-bold">{% trans "تقرير الجرد اليومي" %}</h5>
+                    </div>
+                    <p class="card-text text-muted">{% trans "عرض ملخص إغلاق الصندوق، الإيرادات، والمصروفات، وصافي الكاش لليوم." %}</p>
+                    <a href="{% url 'reports:daily_closing' %}" class="btn btn-primary d-block mt-auto">
+                        {% trans "عرض التقرير" %} <i class="fas fa-chevron-left ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Financial Report -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-left-success">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="icon-circle bg-success text-white p-3 rounded-circle me-3">
+                            <i class="fas fa-file-invoice-dollar fa-2x"></i>
+                        </div>
+                        <h5 class="card-title mb-0 font-weight-bold">{% trans "التقرير المالي" %}</h5>
+                    </div>
+                    <p class="card-text text-muted">{% trans "ملخص الإيرادات والمصروفات الشهرية والسنوية." %}</p>
+                    <a href="{% url 'reports:financial' %}" class="btn btn-outline-success d-block mt-auto">
+                        {% trans "عرض التقرير" %} <i class="fas fa-chevron-left ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+         <!-- Guest Statement -->
+         <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-left-info">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="icon-circle bg-info text-white p-3 rounded-circle me-3">
+                            <i class="fas fa-user-clock fa-2x"></i>
+                        </div>
+                         <h5 class="card-title mb-0 font-weight-bold">{% trans "كشف حساب نزيل" %}</h5>
+                    </div>
+                    <p class="card-text text-muted">{% trans "عرض تفاصيل الحجوزات والمدفوعات والمتبقي لنزيل معين." %}</p>
+                    <a href="{% url 'reports:guests_statement' %}" class="btn btn-outline-info d-block mt-auto">
+                        {% trans "عرض كشف الحساب" %} <i class="fas fa-chevron-left ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Income Statement -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="icon-circle bg-secondary text-white p-3 rounded-circle me-3">
+                            <i class="fas fa-balance-scale-right fa-2x"></i>
+                        </div>
+                        <h5 class="card-title mb-0 font-weight-bold">{% trans "قائمة الدخل" %}</h5>
+                    </div>
+                    <p class="card-text text-muted">{% trans "تقرير تفصيلي بالإيرادات والمصروفات لصافي الربح." %}</p>
+                     <a href="{% url 'reports:income_statement' %}" class="btn btn-outline-secondary d-block mt-auto">
+                        {% trans "عرض القائمة" %} <i class="fas fa-chevron-left ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Balance Sheet -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="icon-circle bg-warning text-white p-3 rounded-circle me-3">
+                            <i class="fas fa-scale-balanced fa-2x"></i>
+                        </div>
+                        <h5 class="card-title mb-0 font-weight-bold">{% trans "الميزانية العمومية" %}</h5>
+                    </div>
+                    <p class="card-text text-muted">{% trans "عرض الأصول والخصوم." %}</p>
+                    <a href="{% url 'reports:balance_sheet' %}" class="btn btn-outline-warning d-block mt-auto">
+                        {% trans "عرض الميزانية" %} <i class="fas fa-chevron-left ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tax Report -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-left-warning">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="icon-circle bg-warning text-white p-3 rounded-circle me-3">
+                            <i class="fas fa-receipt fa-2x"></i>
+                        </div>
+                        <h5 class="card-title mb-0 font-weight-bold">{% trans "تقرير رسوم البلدية" %}</h5>
+                    </div>
+                    <p class="card-text text-muted">{% trans "عرض جميع الفواتير مع حساب ضريبة البلدية 5%." %}</p>
+                    <a href="{% url 'reports:tax' %}" class="btn btn-outline-warning d-block mt-auto">
+                        {% trans "عرض التقرير" %} <i class="fas fa-chevron-left ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edits Log -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-left-danger">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="icon-circle bg-danger text-white p-3 rounded-circle me-3">
+                            <i class="fas fa-history fa-2x"></i>
+                        </div>
+                        <h5 class="card-title mb-0 font-weight-bold">{% trans "سجل التعديلات" %}</h5>
+                    </div>
+                    <p class="card-text text-muted">{% trans "متابعة عمليات الحذف والتعديل على الفواتير والمصروفات." %}</p>
+                    <a href="{% url 'reports:edits' %}" class="btn btn-outline-danger d-block mt-auto">
+                        {% trans "عرض السجل" %} <i class="fas fa-chevron-left ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .border-left-primary { border-left: 4px solid var(--primary-color) !important; }
+    .border-left-success { border-left: 4px solid var(--success-color) !important; }
+    .border-left-info { border-left: 4px solid var(--info-color) !important; }
+    .border-left-danger { border-left: 4px solid var(--danger-color) !important; }
+    
+    .card-title {
+        color: var(--dark-text);
+    }
+</style>
+{% endblock %}

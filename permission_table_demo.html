@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جدول الصلاحيات - نموذج تجريبي</title>
+    <style>
+        * {
+            font-family: 'Segoe UI', Tahoma, Arial, 'Arabic Typesetting', sans-serif;
+        }
+    </style>
+</head>
+<body style="padding: 20px; background-color: #f5f5f5;">
+    
+    <div style="max-width: 1200px; margin: 0 auto; background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <h2 style="margin-bottom: 20px; color: #333;">صلاحيات المستخدم</h2>
+        
+        <div id="permission_table_2169206320608" style="margin-top: 10px;">
+            <div style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" onclick="selectAllPermissions('permission_table_2169206320608')" 
+                        style="padding: 6px 16px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 500; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    ✓ تحديد الكل / Select All
+                </button>
+                <button type="button" onclick="deselectAllPermissions('permission_table_2169206320608')" 
+                        style="padding: 6px 16px; background-color: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 500; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    ✗ إلغاء التحديد / Deselect All
+                </button>
+            </div>
+            
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                    <thead>
+                        <tr style="background-color: #417690; color: white;">
+                            <th style="text-align: center; padding: 10px 8px; border: 1px solid #2d5670; width: 40px; font-weight: bold;">#</th>
+                            <th style="text-align: start; padding: 10px 8px; border: 1px solid #2d5670; width: 110px; font-weight: bold;">القسم<br><span style="font-size: 11px; opacity: 0.9;">App</span></th>
+                            <th style="text-align: start; padding: 10px 8px; border: 1px solid #2d5670; font-weight: bold;">النموذج<br><span style="font-size: 11px; opacity: 0.9;">Model</span></th>
+                            <th style="text-align: center; padding: 10px 8px; border: 1px solid #2d5670; width: 90px; font-weight: bold; background-color: #28a745;">إضافة<br><span style="font-size: 11px; opacity: 0.9;">Add</span></th>
+                            <th style="text-align: center; padding: 10px 8px; border: 1px solid #2d5670; width: 90px; font-weight: bold; background-color: #007bff;">تعديل<br><span style="font-size: 11px; opacity: 0.9;">Change</span></th>
+                            <th style="text-align: center; padding: 10px 8px; border: 1px solid #2d5670; width: 90px; font-weight: bold; background-color: #dc3545;">حذف<br><span style="font-size: 11px; opacity: 0.9;">Delete</span></th>
+                            <th style="text-align: center; padding: 10px 8px; border: 1px solid #2d5670; width: 90px; font-weight: bold; background-color: #ffc107; color: #333;">عرض<br><span style="font-size: 11px; opacity: 0.9;">View</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- accounts - Audit Log -->
+                        <tr style="background-color: #fff;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">1</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">accounts</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">سجل التدقيق</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="37" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#37</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="38" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#38</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="39" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#39</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="40" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#40</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- accounts - User -->
+                        <tr style="background-color: #fafafa;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">2</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">accounts</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">مستخدم</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="33" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#33</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="34" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#34</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="35" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#35</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="36" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#36</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- admin - log entry -->
+                        <tr style="background-color: #fff;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">3</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">admin</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">سجل النظام</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="1" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#1</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="2" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#2</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="3" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#3</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="4" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#4</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- auth - group -->
+                        <tr style="background-color: #fafafa;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">4</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">auth</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">مجموعة</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="9" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#9</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="10" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#10</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="11" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#11</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="12" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#12</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- core - Building -->
+                        <tr style="background-color: #fff;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">5</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">core</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">مبنى</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="21" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#21</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="22" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#22</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="23" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#23</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="24" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#24</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- core - Room -->
+                        <tr style="background-color: #fafafa;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">6</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">core</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">غرفة</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="29" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#29</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="30" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#30</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="31" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#31</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="32" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#32</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- core - System Settings -->
+                        <tr style="background-color: #fff;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">7</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">core</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">إعدادات النظام</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="25" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#25</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="26" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#26</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="27" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#27</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="28" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#28</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- expenses - Expense -->
+                        <tr style="background-color: #fafafa;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">8</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">expenses</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">مصروف</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="65" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#65</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="66" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#66</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="67" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#67</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="68" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#68</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- expenses - Expense Category -->
+                        <tr style="background-color: #fff;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">9</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">expenses</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">فئة المصروف</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="57" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#57</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="58" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#58</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="59" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#59</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="60" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#60</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- guests - Guest -->
+                        <tr style="background-color: #fafafa;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">10</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">guests</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">نزيل</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="41" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#41</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="42" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#42</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="43" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#43</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="44" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#44</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- invoices - Invoice -->
+                        <tr style="background-color: #fff;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">11</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">invoices</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">فاتورة</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="49" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#49</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="50" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#50</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="51" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#51</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="52" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#52</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- payroll - Employee -->
+                        <tr style="background-color: #fafafa;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">12</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">payroll</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">موظف</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="89" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#89</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="90" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#90</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="91" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#91</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="92" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#92</span>
+                                </label>
+                            </td>
+                        </tr>
+                        
+                        <!-- reservations - Reservation -->
+                        <tr style="background-color: #fff;">
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; font-weight: bold; color: #666;">13</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600; color: #555;">reservations</td>
+                            <td style="padding: 8px; border: 1px solid #ddd; font-weight: 500;">حجز</td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0fff4;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="45" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#45</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #f0f8ff;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="46" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#46</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fff5f5;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="47" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#47</span>
+                                </label>
+                            </td>
+                            <td style="padding: 8px; text-align: center; border: 1px solid #ddd; background-color: #fffbf0;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <input type="checkbox" class="permission-checkbox-permission_table_2169206320608" name="user_permissions" value="48" style="margin-left: 5px;">
+                                    <span style="font-size: 11px; color: #666;">#48</span>
+                                </label>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        * {
+            font-family: 'Segoe UI', Tahoma, Arial, 'Arabic Typesetting', sans-serif;
+        }
+        
+        #permission_table_2169206320608 table thead th {
+            font-weight: 700;
+        }
+        
+        #permission_table_2169206320608 table tbody tr:hover {
+            background-color: #e3f2fd !important;
+            transition: background-color 0.2s;
+        }
+        
+        #permission_table_2169206320608 input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #417690;
+        }
+        
+        #permission_table_2169206320608 label {
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        #permission_table_2169206320608 label:hover {
+            opacity: 0.8;
+        }
+    </style>
+
+    <script>
+        function selectAllPermissions(tableId) {
+            const checkboxes = document.querySelectorAll(`#${tableId} input[type="checkbox"]`);
+            checkboxes.forEach(cb => cb.checked = true);
+        }
+
+        function deselectAllPermissions(tableId) {
+            const checkboxes = document.querySelectorAll(`#${tableId} input[type="checkbox"]`);
+            checkboxes.forEach(cb => cb.checked = false);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "تأخير خروج" %} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">{% trans "تأخير خروج" %} #{{ invoice.invoice_number }}</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.description_ar.label }}</label>
+                            {{ form.description_ar }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.description_en.label }}</label>
+                            {{ form.description_en }}
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.quantity.label }}</label>
+                                {{ form.quantity }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.unit_price.label }}</label>
+                                {{ form.unit_price }}
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-plus-circle me-2"></i>{% trans "إضافة" %}
+                            </button>
+                            <a href="{% url 'invoices:detail' invoice.pk %}" class="btn btn-secondary">
+                                {% trans "إلغاء" %}
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

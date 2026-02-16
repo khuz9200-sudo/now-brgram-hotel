@@ -17,6 +17,7 @@ class Reservation(models.Model):
         ('cash', _('نقداً / Cash')),
         ('visa', _('فيزا / Visa')),
         ('bank_transfer', _('تحويل بنكي / Bank Transfer')),
+        ('unpaid', _('غير مدفوع / Not Paid')),
     ]
 
     # Booking types

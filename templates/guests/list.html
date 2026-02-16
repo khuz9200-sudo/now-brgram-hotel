@@ -10,9 +10,11 @@
             <div class="d-flex justify-content-between align-items-center">
                 <h3><i class="fas fa-users me-2"></i>{% trans "إدارة النزلاء | Guests Management" %}</h3>
                 <div>
+					{% if request.user.has_permission.add_guest %}
                     <a href="{% url 'guests:create' %}" class="btn btn-primary me-2">
                         <i class="fas fa-plus me-2"></i>{% trans "إضافة نزيل جديد | Add New Guest" %}
                     </a>
+					{% endif %}
                     <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
                         <i class="fas fa-home me-2"></i>{% trans "لوحة التحكم | Dashboard" %}
                     </a>
@@ -127,6 +129,7 @@
                             </tbody>
                         </table>
                     </div>
+                    {% include 'includes/pagination.html' %}
                 </div>
             </div>
         </div>
@@ -137,7 +140,7 @@
         <div class="col-md-4 mb-3">
             <div class="card bg-primary text-white">
                 <div class="card-body text-center">
-                    <h3>{{ guests.count }}</h3>
+                    <h3>{{ guests.paginator.count }}</h3>
                     <p class="mb-0">{% trans "إجمالي النزلاء | Total Guests" %}</p>
                 </div>
             </div>

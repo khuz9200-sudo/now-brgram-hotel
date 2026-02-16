@@ -1,17 +1,17 @@
 {% extends 'base.html' %}
 {% load i18n bilingual_tags %}
 
-{% block title %}{% trans "دفع فاتورة" %} - {{ invoice.invoice_number }} - {{ block.super }}{% endblock %}
+{% block title %}{% trans "دفع فاتورة | Invoice Payment" %} - {{ invoice.invoice_number }} - {{ block.super }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid">
     <div class="row mb-3">
         <div class="col-12">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <h3 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>{% trans "دفع فاتورة غير مدفوعة" %}</h3>
+                <h3 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>{% trans "دفع فاتورة غير مدفوعة | Pay Unpaid Invoice" %}</h3>
                 <div class="d-flex gap-2">
                     <a href="{{ next_url }}" class="btn btn-secondary">
-                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة" %}
+                        <i class="fas fa-arrow-right me-2"></i>{% trans "العودة | Back" %}
                     </a>
                 </div>
             </div>
@@ -23,33 +23,45 @@
             <div class="card shadow-sm">
                 <div class="card-body">
                     <div class="alert alert-info mb-3">
-                        {% trans "عند تأكيد الدفع سيتم ترحيل هذه الفاتورة لإيرادات اليوم" %}
+                        {% trans "عند تأكيد الدفع سيتم ترحيل هذه الفاتورة لإيرادات اليوم | Upon confirmation, this invoice will be recorded in today's revenue" %}
                         <strong>({{ today|date:"Y-m-d" }})</strong>.
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-12 col-md-6">
                             <div class="border rounded p-2">
-                                <div class="text-muted small">{% trans "رقم الفاتورة" %}</div>
+                                <div class="text-muted small">{% trans "رقم الفاتورة | Invoice No" %}</div>
                                 <div class="fw-bold">{{ invoice.invoice_number }}</div>
                             </div>
                         </div>
                         <div class="col-12 col-md-6">
                             <div class="border rounded p-2">
-                                <div class="text-muted small">{% trans "النزيل" %}</div>
+                                <div class="text-muted small">{% trans "النزيل | Guest" %}</div>
                                 <div class="fw-bold">{% bilingual_attr invoice.reservation.guest "name" %}</div>
                             </div>
                         </div>
                         <div class="col-12 col-md-6">
                             <div class="border rounded p-2">
-                                <div class="text-muted small">{% trans "تاريخ الفاتورة الحالي" %}</div>
+                                <div class="text-muted small">{% trans "تاريخ الفاتورة الحالي | Current Invoice Date" %}</div>
                                 <div class="fw-bold">{{ invoice.invoice_date|date:"Y-m-d" }}</div>
                             </div>
                         </div>
-                        <div class="col-12 col-md-6">
+                        <div class="col-12 col-md-4">
                             <div class="border rounded p-2">
-                                <div class="text-muted small">{% trans "الإجمالي" %}</div>
-                                <div class="fw-bold">{{ invoice.total }} ر.ع | OMR</div>
+                                <div class="text-muted small">{% trans "الإجمالي | Total" %}</div>
+                                <div class="fw-bold">{{ invoice.total|floatformat:"-3" }} ر.ع | OMR</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="border rounded p-2 bg-light">
+                                <div class="text-muted small">{% trans "المدفوع مسبقاً | Paid Amount" %}</div>
+                                <div class="fw-bold text-success">{{ invoice.amount_paid|floatformat:"-3" }} ر.ع</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="border rounded p-2 bg-warning bg-opacity-10">
+                                <div class="text-muted small">{% trans "المتبقي للدفع | Remaining" %}</div>
+                                <div class="fw-bold text-danger">{{ remaining|floatformat:"-3" }} ر.ع</div>
                             </div>
                         </div>
                     </div>
@@ -58,25 +70,31 @@
                         {% csrf_token %}
                         <input type="hidden" name="next" value="{{ next_url }}">
 
-                        <div class="col-12 col-md-6">
-                            <label class="form-label mb-1">{% trans "طريقة الدفع" %}</label>
+                        <div class="col-12 col-md-4">
+                             <label class="form-label mb-1">{% trans "المبلغ المراد دفعه | Amount to Pay" %}</label>
+                             <input type="number" name="amount_to_pay" class="form-control" step="0.01" value="{{ remaining }}" required>
+                             <div class="form-text small text-muted">{% trans "يمكنك إدخال مبلغ أكبر وسيتم حفظه كرصيد | You can enter a larger amount to be credited." %}</div>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label class="form-label mb-1">{% trans "طريقة الدفع | Payment Method" %}</label>
                             <select name="payment_method" class="form-select" required>
-                                <option value="" selected disabled>{% trans "اختر طريقة الدفع" %}</option>
+                                <option value="" selected disabled>{% trans "اختر طريقة الدفع | Choose Payment Method" %}</option>
                                 {% for value,label in payment_choices %}
                                     <option value="{{ value }}">{{ label }}</option>
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-12 col-md-6">
+                        <div class="col-12 col-md-4">
                             <button type="submit" class="btn btn-success w-100">
-                                <i class="fas fa-check me-2"></i>{% trans "تأكيد الدفع" %}
+                                <i class="fas fa-check me-2"></i>{% trans "تسجيل الدفعة | Record Payment" %}
                             </button>
                         </div>
                     </form>
 
                     <hr class="my-3">
                     <div class="text-muted small">
-                        {% trans "ملاحظة: هذه العملية مسموحة لمدير النظام فقط." %}
+                        {% trans "ملاحظة: هذه العملية مسموحة لمدير النظام فقط. | Note: This action is restricted to admins." %}
                     </div>
                 </div>
             </div>

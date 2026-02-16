@@ -63,6 +63,37 @@ def bilingual_attr(context, obj, attr_base):
             return ''
     return value
 
+@register.simple_tag(takes_context=True)
+def localized_choice(context, value):
+    """
+    Takes a string like "Arabic / English" and returns the part matching the current language.
+    Usage: {% localized_choice invoice.get_payment_method_display %}
+    """
+    if not value:
+        return ''
+    
+    val_str = str(value)
+    if '/' not in val_str:
+        return val_str
+        
+    parts = val_str.split('/')
+    if len(parts) < 2:
+        return val_str
+    
+    ar_part = parts[0].strip()
+    en_part = parts[1].strip()
+    
+    request = context.get('request')
+    lang = None
+    if request is not None:
+        lang = getattr(request, 'LANGUAGE_CODE', None)
+    if not lang:
+        lang = context.get('LANGUAGE_CODE', 'ar')
+
+    if str(lang).lower().startswith('en'):
+        return en_part
+    return ar_part
+
 
 @register.filter
 def nationality_label(value):
@@ -92,4 +123,14 @@ def nationality_label(value):
         pass
     # Otherwise return the value as-is (likely already English)
     return value
+
+@register.filter
+def has_perm(user, perm_key):
+    """
+    Check if user has specific permission.
+    Usage: {% if user|has_perm:'view_guest' %}
+    """
+    if hasattr(user, 'check_permission'):
+        return user.check_permission(perm_key)
+    return False
 

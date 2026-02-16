@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+{% load i18n humanize bilingual_tags %}
+
+{% block title %}{% trans "تقرير الإغلاق اليومي" %} | Daily Closing Report{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4 align-items-center no-print">
+        <div class="col-lg-6 mb-2 mb-lg-0">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-cash-register me-2 text-primary"></i>
+                {% trans "تقرير الإغلاق اليومي" %} | Daily Closing Report
+                <span class="fs-6 text-muted ms-2">
+                    {% if start_date == end_date %}
+                        ({{ start_date|date:"Y-m-d" }})
+                    {% else %}
+                        ({{ start_date|date:"Y-m-d" }} <i class="fas fa-arrow-left mx-1"></i> {{ end_date|date:"Y-m-d" }})
+                    {% endif %}
+                </span>
+            </h1>
+        </div>
+        <div class="col-lg-6">
+            <form method="get" class="d-flex align-items-center gap-2 justify-content-lg-end">
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><small>{% trans "من" %} | From</small></span>
+                    <input type="date" name="start_date" class="form-control" value="{{ start_date|date:'Y-m-d' }}">
+                    <span class="input-group-text bg-white"><small>{% trans "إلى" %} | To</small></span>
+                    <input type="date" name="end_date" class="form-control" value="{{ end_date|date:'Y-m-d' }}">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search me-1"></i> {% trans "عرض" %} | View
+                    </button>
+                    <button type="button" onclick="window.print()" class="btn btn-secondary ms-2">
+                        <i class="fas fa-print"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+
+    <!-- Detailed Lists (Invoices & Expenses) -->
+    <div class="row">
+        <!-- Invoices Table -->
+        <div class="col-12 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">{% trans "الفواتير" %} | Invoices ({{ invoices.count }})</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                        <table class="table table-bordered table-sm align-middle" width="100%" cellspacing="0">
+                            <thead class="bg-light sticky-top">
+                                <tr>
+                                    <th>#</th>
+                                    <th>{% trans "النزيل" %} | Guest</th>
+                                    <th>{% trans "الغرفة" %} | Room</th>
+                                    <th>{% trans "تفاصيل الحجز" %} | Booking Details</th>
+                                    <th>{% trans "المبلغ" %} | Amount</th>
+                                    <th>{% trans "طريقة الدفع" %} | Payment</th>
+                                    <th>{% trans "الوقت" %} | Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for invoice in invoices %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'invoices:detail' invoice.pk %}" target="_blank" class="text-dark text-decoration-none fw-bold">
+                                            {{ invoice.invoice_number }}
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-nowrap" style="font-size: 1rem;">
+                                            {% if invoice.reservation.guest.name_en %}
+                                                {{ invoice.reservation.guest.name_en }}
+                                            {% else %}
+                                                {{ invoice.reservation.guest.name_ar }} 
+                                            {% endif %}
+                                            {% if invoice.reservation.guest.tribe %} ({{ invoice.reservation.guest.tribe }}){% endif %}
+                                            {% if invoice.reservation.guest.company_name %}
+                                                <span class="text-muted ms-1" style="font-size: 0.85em;"> - {{ invoice.reservation.guest.company_name }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        <span class="fw-bold fs-5 text-dark">{{ invoice.reservation.room.room_number }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center text-nowrap" style="font-size: 0.75rem;">
+                                            <span class="badge bg-light text-dark border me-1">
+                                                {% localized_choice invoice.reservation.get_booking_type_display %}
+                                            </span>
+                                            <span class="text-dark">
+                                                {{ invoice.reservation.check_in|date:"Y-m-d H:i" }}
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="font-weight-bold text-nowrap">{{ invoice.total|floatformat:3 }}</td>
+                                    <td class="fw-bold text-nowrap">
+                                            {{ invoice.get_payment_method_display }}
+                                    </td>
+                                    <td class="text-nowrap">{{ invoice.created_at|date:"H:i" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">{% trans "لا توجد فواتير اليوم" %} | No invoices found today</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                             <tfoot class="bg-light font-weight-bold">
+                                <tr>
+                                    <td colspan="4" class="text-end">{% trans "المجموع" %} | Total</td>
+                                    <td>{{ total_revenue|floatformat:3 }}</td>
+                                    <td colspan="2"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <!-- Net Cash (MAIN FOCUS) -->
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="card bg-success text-white shadow h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">
+                                {% trans "صافي النقد في الصندوق" %} | Net Cash in Box
+                            </div>
+                            <div class="h3 mb-0 font-weight-bold" dir="ltr">{{ net_cash_box|floatformat:3 }} <small>{% trans "ر.ع" %}</small></div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-box-open fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                    <small class="mt-2 d-block text-white-50">
+                        ({% trans "نقد وارد - نقد صادر" %})
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Revenue -->
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                {% trans "إجمالي الإيرادات" %} | Total Revenue
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" dir="ltr">{{ total_revenue|floatformat:3 }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-money-bill-wave fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Expenses -->
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="card border-left-danger shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                {% trans "إجمالي المصروفات" %} | Total Expenses
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800" dir="ltr">{{ total_expenses|floatformat:3 }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-minus-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cash Revenue/Expense Details -->
+        <div class="col-12 col-md-6 col-lg-3">
+             <div class="card shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-xs font-weight-bold text-success">{% trans "نقد وارد" %} | Cash In:</span>
+                        <span class="font-weight-bold" dir="ltr">{{ cash_revenue|floatformat:3 }}</span>
+                    </div>
+                     <div class="d-flex justify-content-between mb-2">
+                        <span class="text-xs font-weight-bold text-info">{% trans "فيزا" %} | Visa:</span>
+                        <span class="font-weight-bold" dir="ltr">{{ visa_revenue|floatformat:3 }}</span>
+                    </div>
+                     <div class="d-flex justify-content-between">
+                        <span class="text-xs font-weight-bold text-danger">{% trans "نقد صادر" %} | Cash Out:</span>
+                        <span class="font-weight-bold text-danger" dir="ltr">-{{ cash_expenses|floatformat:3 }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <!-- Expenses Table -->
+        <div class="col-12 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-danger">{% trans "المصروفات" %} | Expenses ({{ expenses.count }})</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                        <table class="table table-bordered table-sm" width="100%" cellspacing="0">
+                            <thead class="bg-light sticky-top">
+                                <tr>
+                                    <th>{% trans "البند" %} | Item</th>
+                                    <th>{% trans "المبلغ" %} | Amount</th>
+                                    <th>{% trans "طريقة الدفع" %} | Method</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for expense in expenses %}
+                                <tr>
+                                    <td>{{ expense.category }} <small class="text-muted d-block">{{ expense.description|truncatechars:20 }}</small></td>
+                                    <td class="font-weight-bold text-danger">{{ expense.amount|floatformat:3 }}</td>
+                                    <td class="fw-bold text-nowrap">
+                                            {{ expense.get_payment_method_display }}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">{% trans "لا توجد مصروفات" %} | No expenses found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="bg-light font-weight-bold">
+                                <tr>
+                                    <td class="text-end">{% trans "المجموع" %} | Total</td>
+                                    <td class="text-danger">{{ total_expenses|floatformat:3 }}</td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        @page { size: A4; margin: 3mm; }
+        
+        /* NUCLEAR OPTION: Kill all backgrounds and shadows everywhere */
+        *, *::before, *::after {
+            background-color: transparent !important;
+            background-image: none !important; /* This removes the gradient */
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+
+        .no-print, .navbar, .btn, .sidebar, footer, .scroll-to-top { display: none !important; }
+        
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0 !important;
+            padding: 0 !important;
+            color: #000 !important;
+            font-family: Arial, sans-serif !important;
+            background: #fff !important; /* Browser canvas white */
+        }
+        
+        .container-fluid, .row, .col-lg-8, .col-lg-4, .card-body {
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 100% !important;
+        }
+
+        /* Minimal Header */
+        h1.h3 { 
+            font-size: 14px !important; 
+            margin: 2px 0 5px 0 !important; 
+            text-align: center; 
+            color: #000 !important;
+            font-weight: bold;
+        }
+        
+        /* Ultra Compact Summary Cards */
+        .row.g-3.mb-4 {
+            display: flex !important;
+            flex-direction: row !important;
+            justify-content: space-between !important;
+            margin-bottom: 5px !important;
+            border-bottom: 1px solid #000;
+            padding-bottom: 5px !important;
+        }
+        
+        .col-12.col-md-6.col-lg-3 {
+            flex: 1 !important;
+            text-align: center;
+            border-right: 1px solid #ddd;
+        }
+        .col-12.col-md-6.col-lg-3:last-child { border-right: none; }
+
+        .card, .card-body, .card-header { 
+            border: none !important; 
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        
+        .h5, .h3 { font-size: 11px !important; font-weight: bold !important; margin: 0 !important; }
+        .text-xs { font-size: 9px !important; text-transform: uppercase; color: #000 !important; }
+        .fas { color: #000 !important; } /* Restore icons in black */
+        .fas.fa-2x { display: none !important; } /* Hide large icons in cards only */
+
+        /* Black & White Tables - Layout for 30+ rows */
+        .table-responsive { max-height: none !important; overflow: visible !important; }
+        
+        table { 
+            width: 100% !important; 
+            border-collapse: collapse !important;
+            font-size: 9px !important;
+            table-layout: fixed !important; /* Force fixed layout to respect widths */
+        }
+        
+        /* Define column widths specifically for print to prevent overlapping */
+        /* # */
+        table tr th:nth-child(1), table tr td:nth-child(1) { width: 5% !important; }
+        /* Guest */
+        table tr th:nth-child(2), table tr td:nth-child(2) { width: 35% !important; }
+        /* Room */
+        table tr th:nth-child(3), table tr td:nth-child(3) { width: 8% !important; }
+        /* Booking Details */
+        table tr th:nth-child(4), table tr td:nth-child(4) { width: 22% !important; }
+        /* Amount */
+        table tr th:nth-child(5), table tr td:nth-child(5) { width: 10% !important; }
+        /* Payment Method */
+        table tr th:nth-child(6), table tr td:nth-child(6) { width: 10% !important; }
+        /* Time */
+        table tr th:nth-child(7), table tr td:nth-child(7) { width: 10% !important; }
+
+        /* Tables Stacked Full Width */
+        .col-12 {
+            width: 100% !important;
+            display: block !important;
+            margin-bottom: 10px !important;
+        }
+
+        th, td {
+            padding: 1px 2px !important;
+            border: 1px solid #000 !important;
+            vertical-align: middle !important;
+            color: #000 !important;
+            background-color: transparent !important; /* Explicitly remove fill */
+        }
+        
+        /* Font Size Overrides (Requested by User) */
+        td div.fw-bold { font-size: 10px !important; } /* Guest Name */
+        td span.fw-bold.fs-5 { font-size: 10px !important; } /* Room Number */
+
+        /* Ensure headers are simple B&W */
+        thead th { 
+            border-bottom: 2px solid #000 !important;
+            font-weight: bold;
+            color: #000 !important;
+            background-color: transparent !important; /* Ensure headers have no grey fill */
+        }
+        
+        /* Force remove any Bootstrap table striping/hover effects */
+        .table-striped > tbody > tr:nth-of-type(odd) > * {
+            --bs-table-accent-bg: transparent !important;
+            background-color: transparent !important;
+            box-shadow: none !important;
+        }
+        .table-hover > tbody > tr:hover > * {
+            --bs-table-accent-bg: transparent !important;
+            background-color: transparent !important;
+        }
+
+        /* Booking Details Column - Allow wrapping but keep compact */
+        td .d-flex.align-items-center {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            white-space: nowrap !important;
+        }
+
+        /* Force single line for all cells in print */
+        td, th {
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+        
+        td .d-flex.flex-column div, td .d-flex.flex-column span.badge {
+            display: inline-block !important; 
+            margin-right: 4px !important;
+        }
+
+        /* Reduce size of check-in date/time specifically in print */
+        td .d-flex span.text-dark {
+            font-size: 8px !important; /* Make date smaller to fit */
+        }
+        
+        /* Remove badges/colors completely */
+        .badge { 
+            border: 1px solid #000 !important; /* Add border to replace badge bg */
+            padding: 0 2px !important; 
+            color: #000 !important;
+            font-weight: normal; 
+        }
+
+        /* Force all text black */
+        .text-success, .text-danger, .text-primary, .text-info, .text-muted, .text-white, .text-gray-800, .text-dark { 
+            color: #000 !important; 
+        }
+        
+        /* Remove specific colored borders */
+        .bg-success, .bg-info, .bg-secondary, .bg-light, .border-left-primary, .border-left-danger {
+            border-color: #000 !important;
+        }
+        
+        a { text-decoration: none !important; color: #000 !important; }
+    }
+</style>
+{% endblock %}

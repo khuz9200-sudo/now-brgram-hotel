@@ -39,7 +39,7 @@ class ExpenseCategory(models.Model):
         ordering = ['name_ar']
     
     def __str__(self):
-        return self.name_ar
+        return f"{self.name_ar} | {self.name_en}"
     
     def get_name(self, language='ar'):
         """Get category name in specified language"""
@@ -55,6 +55,7 @@ class Expense(models.Model):
         ('card', _('بطاقة / Card')),
         ('bank_transfer', _('تحويل بنكي / Bank Transfer')),
         ('cheque', _('شيك / Cheque')),
+        ('custody', _('عهدة / Custody (Petty Cash)')),
     ]
     
 
@@ -74,7 +75,7 @@ class Expense(models.Model):
     # Amount
     amount = models.DecimalField(
         max_digits=10,
-        decimal_places=2,
+        decimal_places=3,
         verbose_name=_('المبلغ / Amount')
     )
     

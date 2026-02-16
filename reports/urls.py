@@ -13,5 +13,7 @@ urlpatterns = [
     path('balance-sheet/', views.balance_sheet_report, name='balance_sheet'),
     path('guests-statement/', views.guest_statement_report, name='guests_statement'),
     path('edits/', views.edits_report, name='edits'),
+    path('daily-closing/', views.daily_closing_report, name='daily_closing'),
+    path('tax/', views.tax_report, name='tax'),
 ]
 

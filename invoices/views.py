@@ -6,15 +6,19 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils.translation import gettext as _
 from django.utils import timezone
+from django.core.paginator import Paginator
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.urls import reverse
 from django.db import transaction
 from django.http import HttpResponse
 from django.template.loader import render_to_string
+from decimal import Decimal
 import base64
 from io import BytesIO
-from .models import Invoice, InvoiceEditLog
+from datetime import datetime, date
+from .models import Invoice, InvoiceEditLog, Payment, InvoiceItem
 from core.models import SystemSettings
+from .forms import InvoiceItemForm
 
 
 def _recalculate_invoice_totals(invoice):
@@ -58,7 +62,7 @@ def invoices_list(request):
     """
     List all invoices
     """
-    if not request.user.check_permission('manage_invoices'):
+    if not request.user.check_permission('view_invoice'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
@@ -69,26 +73,58 @@ def invoices_list(request):
     invoice_number = request.GET.get('invoice_number', '').strip()
     id_number = request.GET.get('id_number', '').strip()
     date_str = request.GET.get('date', '').strip()
+    start_date = request.GET.get('start_date', '').strip()
+    end_date = request.GET.get('end_date', '').strip()
+    
+    # Check if any explicit filter is applied
+    has_filters = any([invoice_number, id_number, date_str, start_date, end_date])
+    
+    # If not filtering, default to current month
+    if not has_filters:
+        today = timezone.localdate()
+        start_date = today.replace(day=1).strftime('%Y-%m-%d')
+        end_date = today.strftime('%Y-%m-%d')
+        invoices = invoices.filter(invoice_date__gte=start_date, invoice_date__lte=end_date)
+    else:            
+        if invoice_number:
+            invoices = invoices.filter(invoice_number__icontains=invoice_number)
+            
+        if id_number:
+            invoices = invoices.filter(reservation__guest__id_number__icontains=id_number)
 
-    if invoice_number:
-        invoices = invoices.filter(invoice_number__icontains=invoice_number)
-
-    if id_number:
-        invoices = invoices.filter(reservation__guest__id_number__icontains=id_number)
-
-    if date_str:
-        try:
-            invoices = invoices.filter(invoice_date=date_str)
-        except (TypeError, ValueError):
-            pass
+        if date_str:
+            try:
+                invoices = invoices.filter(invoice_date=date_str)
+            except (TypeError, ValueError):
+                pass
+                
+        if start_date:
+            try:
+                invoices = invoices.filter(invoice_date__gte=start_date)
+            except (TypeError, ValueError):
+                pass
+                
+        if end_date:
+            try:
+                invoices = invoices.filter(invoice_date__lte=end_date)
+            except (TypeError, ValueError):
+                pass
 
     invoices = invoices.order_by('-invoice_date', '-invoice_number')
 
+    paginator = Paginator(invoices, 50)  # Show 50 invoices per page
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
     context = {
-        'invoices': invoices,
+        'invoices': page_obj,
         'filter_invoice_number': invoice_number,
         'filter_id_number': id_number,
         'filter_date': date_str,
+        'filter_start_date': start_date,
+        'filter_end_date': end_date,
+        'is_paginated': True,
+        'page_obj': page_obj,
     }
 
     return render(request, 'invoices/list.html', context)
@@ -99,7 +135,7 @@ def invoice_detail(request, pk):
     """
     Invoice detail view
     """
-    if not request.user.check_permission('manage_invoices'):
+    if not request.user.check_permission('view_invoice'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
@@ -118,20 +154,15 @@ def invoice_detail(request, pk):
     return render(request, 'invoices/detail.html', context)
 
 
+from .models import Invoice, InvoiceEditLog, Payment
+
 @login_required
 def invoice_settle(request, pk):
-    """Settle an unpaid invoice (superuser only).
+    """Settle an unpaid invoice (superuser only) - Supports partial payments."""
 
-    When paid, we set invoice_date to today so it contributes to daily revenue.
-    """
-
-    if not request.user.check_permission('manage_invoices'):
+    if not request.user.check_permission('change_invoice'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
-
-    if not request.user.is_superuser:
-        messages.error(request, _('هذه العملية مسموحة لمدير النظام فقط'))
-        return redirect('invoices:detail', pk=pk)
 
     invoice = get_object_or_404(
         Invoice.objects.select_related('reservation', 'reservation__guest', 'reservation__room'),
@@ -144,10 +175,6 @@ def invoice_settle(request, pk):
     )
     today = timezone.localdate()
 
-    if invoice.payment_method != Invoice.PAYMENT_METHOD_UNPAID:
-        messages.info(request, _('هذه الفاتورة ليست غير مدفوعة'))
-        return redirect(next_url)
-
     payment_choices = [
         (value, label)
         for (value, label) in Invoice.PAYMENT_METHOD_CHOICES
@@ -157,37 +184,74 @@ def invoice_settle(request, pk):
 
     if request.method == 'POST':
         new_method = (request.POST.get('payment_method') or '').strip()
-        if new_method not in allowed_methods:
+        amount_to_pay_str = (request.POST.get('amount_to_pay') or '0').strip()
+        
+        try:
+            amount_to_pay = Decimal(amount_to_pay_str)
+        except:
+            amount_to_pay = Decimal('0')
+
+        if not new_method or new_method not in allowed_methods:
             messages.error(request, _('يرجى اختيار طريقة دفع صحيحة'))
+        elif amount_to_pay <= 0:
+             messages.error(request, _('يرجى إدخال مبلغ صحيح'))
         else:
             with transaction.atomic():
-                invoice.payment_method = new_method
-                invoice.invoice_date = today
+                # 1. Create Payment Record (NEW)
+                Payment.objects.create(
+                    invoice=invoice,
+                    amount=amount_to_pay,
+                    payment_method=new_method,
+                    payment_date=today,
+                    created_by=request.user,
+                    note=_("تسديد آلي عبر النظام")
+                )
+
+                # 2. Update Invoice Totals
+                # Payment.save() already calls invoice.update_payment_status() which updates amount_paid
+                # We need to reload the invoice to get the updated amount_paid from the DB
+                invoice.refresh_from_db()
+                
+                if invoice.is_fully_paid:
+                     invoice.payment_method = new_method 
+                     invoice.save(update_fields=['payment_method'])
+                
                 invoice.modified_by = request.user
                 invoice.modified_at = timezone.now()
-                invoice.save(update_fields=['payment_method', 'invoice_date', 'modified_by', 'modified_at'])
+                invoice.save(update_fields=['modified_by', 'modified_at'])
 
-                settle_token = '[SETTLED_FROM_UNPAID]'
+                # 3. Log (Optional, but good for redundancy)
+                settle_token = '[PAYMENT]'
+                status_msg = _('مدفوع بالكامل') if invoice.is_fully_paid else _('دفع جزئي')
+                
                 InvoiceEditLog.objects.create(
                     invoice=invoice,
                     edited_by=request.user,
                     note=(
-                        f"{settle_token} "
+                        f"{settle_token} {status_msg} "
                         + (
-                            _('تم دفع الفاتورة وتحويلها من غير مدفوع إلى %(method)s (وتسجيلها ضمن إيرادات اليوم)')
-                            % {'method': dict(Invoice.PAYMENT_METHOD_CHOICES).get(new_method, new_method)}
+                            _('تم دفع مبلغ %(amount)s عبر %(method)s. المتبقي: %(remain)s')
+                             % {
+                                 'amount': amount_to_pay,
+                                 'method': dict(Invoice.PAYMENT_METHOD_CHOICES).get(new_method, new_method),
+                                 'remain': invoice.remaining_balance
+                             }
                         )
                     ),
                 )
 
-            messages.success(request, _('تم الدفع بنجاح'))
+            messages.success(request, _('تم تسجيل الدفعة بنجاح'))
             return redirect(next_url)
 
+    # Pre-fill amount with remaining balance
+    remaining = invoice.total - invoice.amount_paid
+    
     context = {
         'invoice': invoice,
         'payment_choices': payment_choices,
         'today': today,
         'next_url': next_url,
+        'remaining': remaining,
     }
     return render(request, 'invoices/settle.html', context)
 
@@ -197,7 +261,7 @@ def invoice_professional(request, pk):
     """
     Professional invoice view with all details
     """
-    if not request.user.check_permission('manage_invoices'):
+    if not request.user.check_permission('view_invoice'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
@@ -206,8 +270,7 @@ def invoice_professional(request, pk):
             'reservation',
             'reservation__guest',
             'reservation__room',
-            'reservation__room__building'
-        ).prefetch_related('items'),
+                    ).prefetch_related('items'),
         pk=pk
     )
 
@@ -227,11 +290,41 @@ def invoice_professional(request, pk):
 
 
 @login_required
+def invoice_add_item(request, pk):
+    """Add an item to the invoice."""
+    if not request.user.check_permission('change_invoice'):
+        messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
+        return redirect('core:dashboard')
+
+    invoice = get_object_or_404(Invoice, pk=pk)
+    
+    if request.method == 'POST':
+        form = InvoiceItemForm(request.POST)
+        if form.is_valid():
+            item = form.save(commit=False)
+            item.invoice = invoice
+            item.save()  # This calls invoice.calculate_totals() inside save()
+            
+            InvoiceEditLog.objects.create(
+                invoice=invoice,
+                edited_by=request.user,
+                note=f"إضافة بند: {item.description_ar} ({item.total})"
+            )
+            
+            messages.success(request, _('تم إضافة البند بنجاح'))
+            return redirect('invoices:detail', pk=pk)
+    else:
+        form = InvoiceItemForm()
+        
+    return render(request, 'invoices/add_item.html', {'form': form, 'invoice': invoice})
+
+
+@login_required
 def invoice_pdf(request, pk):
     """
     Generate printable PDF invoice (HTML version for better Arabic support)
     """
-    if not request.user.check_permission('manage_invoices'):
+    if not request.user.check_permission('view_invoice'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
@@ -240,8 +333,7 @@ def invoice_pdf(request, pk):
             'reservation',
             'reservation__guest',
             'reservation__room',
-            'reservation__room__building'
-        ).prefetch_related('items'),
+                    ).prefetch_related('items'),
         pk=pk
     )
 
@@ -262,7 +354,7 @@ def invoice_pdf_old(request, pk):
     """
     Generate PDF invoice using ReportLab (OLD VERSION - has Arabic display issues)
     """
-    if not request.user.check_permission('manage_invoices'):
+    if not request.user.check_permission('view_invoice'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
@@ -282,8 +374,7 @@ def invoice_pdf_old(request, pk):
                 'reservation',
                 'reservation__guest',
                 'reservation__room',
-                'reservation__room__building'
-            ).prefetch_related('items'),
+                            ).prefetch_related('items'),
             pk=pk
         )
 
@@ -508,6 +599,10 @@ def invoice_auto_print(request, pk):
     """
     Auto-print page - opens invoice in print-ready format and triggers print automatically
     """
+    if not request.user.check_permission('view_invoice'):
+        messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
+        return redirect('core:dashboard')
+
     invoice = get_object_or_404(
         Invoice.objects.select_related('reservation', 'reservation__guest', 'reservation__room'),
         pk=pk
@@ -568,4 +663,58 @@ def invoice_auto_print(request, pk):
     }
 
     return render(request, 'invoices/invoice_print_only.html', context)
+
+
+@login_required
+def invoice_receipt_print(request, pk):
+    """
+    Print Receipt Voucher (Sand Qabd)
+    """
+    if not request.user.check_permission('view_invoice'):
+        messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
+        return redirect('core:dashboard')
+
+    invoice = get_object_or_404(
+        Invoice.objects.select_related('reservation', 'reservation__guest', 'reservation__room'),
+        pk=pk
+    )
+
+    # Recalculate logic (same as auto_print)
+    _recalculate_invoice_totals(invoice)
+    
+    # Get system settings
+    system_settings = SystemSettings.load()
+
+    # Determine WHICH payment to print
+    # 1. If payment_id is passed in GET
+    payment_id = request.GET.get('payment_id')
+    payment_obj = None
+    
+    if payment_id:
+        payment_obj = get_object_or_404(Payment, pk=payment_id, invoice=invoice)
+    else:
+        # 2. If no ID, but there are payments, maybe take the LATEST one?
+        # Or just fallback to total "amount_paid" if no specific payment requested (Legacy/Snapshot behavior)
+        last_payment = invoice.payments.order_by('-created_at').first()
+        if last_payment:
+            payment_obj = last_payment
+    
+    # If we found a specific transaction, we temporarily override invoice.amount_paid for the template
+    # This is a bit of a hack for the template which reads invoice.amount_paid
+    # A cleaner way would be to pass 'receipt_amount' to context
+    
+    receipt_amount = invoice.amount_paid # Default
+    if payment_obj:
+        receipt_amount = payment_obj.amount
+    
+    context = {
+        'invoice': invoice,
+        'system_settings': system_settings,
+        'today': payment_obj.payment_date if payment_obj else timezone.localdate(),
+        'receipt_amount': receipt_amount,
+        'payment_obj': payment_obj,
+    }
+
+    return render(request, 'invoices/receipt_voucher.html', context)
+
 

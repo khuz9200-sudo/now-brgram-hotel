@@ -84,9 +84,11 @@ class ReservationForm(forms.ModelForm):
     guest_date_of_birth = forms.DateField(
         label=_('تاريخ الميلاد | Date of Birth'),
         required=False,
-        widget=forms.DateInput(attrs={
+        input_formats=['%d/%m/%Y', '%Y-%m-%d'],
+        widget=forms.DateInput(format='%d/%m/%Y', attrs={
             'class': 'form-control',
-            'type': 'date',
+            'type': 'text',
+            'placeholder': 'dd/mm/yyyy',
             'id': 'id_guest_date_of_birth'
         })
     )
@@ -94,9 +96,11 @@ class ReservationForm(forms.ModelForm):
     guest_id_issue_date = forms.DateField(
         label=_('تاريخ الإصدار | Issue Date'),
         required=False,
-        widget=forms.DateInput(attrs={
+        input_formats=['%d/%m/%Y', '%Y-%m-%d'],
+        widget=forms.DateInput(format='%d/%m/%Y', attrs={
             'class': 'form-control',
-            'type': 'date',
+            'type': 'text',
+            'placeholder': 'dd/mm/yyyy',
             'id': 'id_guest_id_issue_date'
         })
     )
@@ -104,9 +108,11 @@ class ReservationForm(forms.ModelForm):
     guest_id_expiry_date = forms.DateField(
         label=_('تاريخ الانتهاء | Expiry Date'),
         required=False,
-        widget=forms.DateInput(attrs={
+        input_formats=['%d/%m/%Y', '%Y-%m-%d'],
+        widget=forms.DateInput(format='%d/%m/%Y', attrs={
             'class': 'form-control',
-            'type': 'date',
+            'type': 'text',
+            'placeholder': 'dd/mm/yyyy',
             'id': 'id_guest_id_expiry_date'
         })
     )
@@ -131,10 +137,20 @@ class ReservationForm(forms.ModelForm):
         required=True,
         choices=[
             ('', _('--- اختر الفندق | Select Hotel ---')),
-            ('hotel1', _('فندق 1 / Hotel 1')),
-            ('hotel2', _('فندق 2 / Hotel 2')),
+            ('hotel1', _('Hotel 1')),
+            ('hotel2', _('Hotel 2')),
         ],
         widget=forms.Select(attrs={'class': 'form-select', 'required': 'required'})
+    )
+
+    check_in = forms.DateTimeField(
+        label=_('تاريخ ووقت الدخول | Check-in Date & Time'),
+        input_formats=['%d/%m/%Y %H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M'],
+        widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={
+            'class': 'form-control',
+            'type': 'text',
+            'placeholder': 'dd/mm/yyyy HH:MM',
+        })
     )
 
     class Meta:
@@ -152,13 +168,15 @@ class ReservationForm(forms.ModelForm):
             'booking_type': forms.Select(attrs={
                 'class': 'form-select'
             }),
-            'check_in': forms.DateTimeInput(attrs={
+            'check_in': forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={
                 'class': 'form-control',
-                'type': 'datetime-local'
+                'type': 'text',
+                'placeholder': 'dd/mm/yyyy HH:MM',
             }),
-            'check_out': forms.DateInput(attrs={
+            'check_out': forms.DateInput(format='%d/%m/%Y', attrs={
                 'class': 'form-control',
-                'type': 'date'
+                'type': 'text',
+                'placeholder': 'dd/mm/yyyy',
             }),
             'number_of_guests': forms.NumberInput(attrs={
                 'class': 'form-control',

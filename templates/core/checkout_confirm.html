@@ -51,17 +51,35 @@
             </table>
           </div>
 
-          <form method="post" class="d-flex gap-2 flex-wrap">
+          <form method="post" class="d-flex flex-column gap-3">
             {% csrf_token %}
-            {% if next_url %}
-              <input type="hidden" name="next" value="{{ next_url }}">
-            {% endif %}
-            <button type="submit" class="btn btn-danger">
-              <i class="fas fa-sign-out-alt me-2"></i>{% trans "تأكيد تسجيل الخروج | Confirm checkout" %}
-            </button>
-            <a href="{{ next_url|default:'/' }}" class="btn btn-outline-secondary">
-              {% trans "إلغاء | Cancel" %}
-            </a>
+            
+            <div class="border rounded p-3 bg-light">
+              <label for="id_payment_method" class="form-label fw-bold text-danger">
+                {% trans "طريقة الدفع للمبلغ المتبقي | Payment Method for Remaining Balance" %} <span class="text-danger">*</span>
+              </label>
+              <select name="payment_method" class="form-select" required="" id="id_payment_method">
+                <option value="" selected="">{% trans "اختر طريقة الدفع | Choose payment method" %}</option>
+                <option value="cash">{% trans "نقداً / Cash" %}</option>
+                <option value="visa">{% trans "فيزا / Visa" %}</option>
+                <option value="bank_transfer">{% trans "تحويل بنكي / Bank Transfer" %}</option>
+                <option value="other">{% trans "أخرى / Other" %}</option>
+              </select>
+              <div class="form-text text-danger">
+                {% trans "يجب تحديد طريقة الدفع لإتمام تسجيل الخروج. سيتم تسجيل المبلغ في تقرير اليوم." %}
+                <br>
+                {% trans "Payment method is required to complete checkout. Amount will be recorded in today's report." %}
+              </div>
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-primary">
+                <i class="fas fa-sign-out-alt me-2"></i>{% trans "دفع وتسجيل خروج | Pay & Checkout" %}
+              </button>
+              <a href="{{ next_url|default:'/' }}" class="btn btn-secondary">
+                {% trans "إلغاء | Cancel" %}
+              </a>
+            </div>
           </form>
         </div>
       </div>

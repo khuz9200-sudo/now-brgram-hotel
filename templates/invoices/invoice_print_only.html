@@ -438,8 +438,8 @@
                             {% endif %}
                         </td>
                     <td>{{ item.quantity }}</td>
-                    <td>{{ item.unit_price }} ر.ع</td>
-                    <td>{{ item.total }} ر.ع</td>
+                    <td>{{ item.unit_price|floatformat:"-3" }} ر.ع</td>
+                    <td>{{ item.total|floatformat:"-3" }} ر.ع</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -451,13 +451,13 @@
                     {% if invoice.tax_amount > 0 %}
                     <div class="total-row">
                         <span>الضريبة | Tax Amount</span>
-                        <span><strong>{{ invoice.tax_amount }} ر.ع</strong></span>
+                        <span><strong>{{ invoice.tax_amount|floatformat:"-3" }} ر.ع</strong></span>
                     </div>
                     {% endif %}
                     {% if invoice.discount > 0 %}
                     <div class="total-row">
                         <span>الخصم | Discount</span>
-                        <span><strong>{{ invoice.discount }} ر.ع</strong></span>
+                        <span><strong>{{ invoice.discount|floatformat:"-3" }} ر.ع</strong></span>
                     </div>
                     {% endif %}
                 </div>

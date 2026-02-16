@@ -61,16 +61,17 @@ class ExpenseForm(forms.ModelForm):
             }),
             'amount': forms.NumberInput(attrs={
                 'class': 'form-control',
-                'step': '0.01',
+                'step': '0.001',
                 'min': '0',
-                'placeholder': '0.00'
+                'placeholder': '0.000'
             }),
             'payment_method': forms.Select(attrs={
                 'class': 'form-select'
             }),
-            'expense_date': forms.DateInput(attrs={
+            'expense_date': forms.DateInput(format='%d/%m/%Y', attrs={
                 'class': 'form-control',
-                'type': 'date'
+                'type': 'text',
+                'placeholder': 'dd/mm/yyyy'
             }),
             'receipt': forms.FileInput(attrs={
                 'class': 'form-control'
@@ -87,7 +88,8 @@ class ExpenseForm(forms.ModelForm):
         # Add "Other" option to category choices
         field = self.fields['category']
         field.queryset = ExpenseCategory.objects.filter(is_active=True)
-        field.label_from_instance = lambda obj: obj.get_name('ar')
+        # Display both Arabic and English names
+        field.label_from_instance = lambda obj: f"{obj.name_ar} | {obj.name_en}"
 
         # Keep the model choices and append an extra "Other" option.
         field.choices = list(field.choices) + [('other', _('أخرى / Other'))]

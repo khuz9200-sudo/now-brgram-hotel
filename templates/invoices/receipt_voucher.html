@@ -1,0 +1,305 @@
+{% load i18n static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>سند قبض - {{ invoice.invoice_number }}</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+        @media print {
+            body { 
+                -webkit-print-color-adjust: exact; 
+                print-color-adjust: exact;
+                background: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                height: 100vh;
+            }
+            .container {
+                border: 2px solid #333 !important;
+                box-shadow: none !important;
+                margin: 10mm auto !important; /* Reduced margin */
+                width: 95% !important;
+                max-width: 95% !important;
+                min-height: 250mm; /* Keep high but we will reduce padding */
+                padding: 10mm !important; /* Force reduce padding in print */
+                box-sizing: border-box; /* Ensure padding is included in height */
+                display: flex;
+                flex-direction: column;
+            }
+            .content, .amount-box {
+                flex-grow: 0;
+            }
+            .footer {
+                margin-top: auto !important;
+                padding-bottom: 10mm; /* Reduced padding bottom */
+            }
+            .no-print { display: none; }
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            direction: rtl;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border: 2px solid #333;
+            padding: 40px;
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            min-height: 250mm;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box; /* Add box-sizing here too for consistency */
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #000;
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+        }
+        .logo-section {
+            text-align: right;
+            width: 30%;
+        }
+        .logo-section img {
+            max-height: 80px;
+            display: block;
+            margin-bottom: 10px;
+        }
+        .company-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #000;
+        }
+        .voucher-title {
+            text-align: center;
+            border: 3px solid #000;
+            padding: 15px 50px;
+            border-radius: 12px;
+            background: #f8f9fa;
+        }
+        .voucher-title h1 {
+            margin: 0;
+            font-size: 28px;
+            color: #000;
+            font-weight: 900;
+        }
+        .voucher-title span {
+            font-size: 16px;
+            color: #444;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: bold;
+            display: block;
+            margin-top: 5px;
+        }
+        .meta-data {
+            text-align: left; 
+            direction: ltr;
+            width: 30%;
+        }
+        .meta-data div {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+        .details-row {
+            margin-bottom: 25px;
+            display: flex;
+            align-items: baseline;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+        .label {
+            font-weight: bold;
+            min-width: fit-content;
+            margin-inline-end: 10px;
+            color: #000;
+            font-size: 18px;
+        }
+        .value {
+            border-bottom: 1px dotted #000;
+            flex-grow: 1;
+            padding: 0 10px;
+            font-weight: 600;
+            color: #000;
+            font-size: 18px;
+        }
+        .amount-box {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin: 40px 0;
+            display: flex;
+            justify-content: space-around;
+            border-radius: 12px;
+        }
+        .amount-item {
+            text-align: center;
+            min-width: 150px;
+        }
+        .amount-item .subtitle {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        .amount-item .number {
+            font-size: 24px;
+            font-weight: 900;
+            color: #000;
+            font-family: Consolas, Monaco, monospace;
+        }
+        .amount-item.debt .number { color: #dc3545; } 
+        
+        .footer {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 50px;
+            margin-bottom: 20px;
+        }
+        .sig-box {
+            text-align: center;
+        }
+        .sig-title {
+            font-weight: bold;
+            margin-bottom: 60px;
+            font-size: 18px;
+        }
+        .sig-line {
+            border-top: 1px solid #000;
+            width: 250px;
+            padding-top: 10px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <button onclick="window.print()" class="print-btn no-print">طباعة | Print</button>
+    
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo-section">
+                {% if system_settings.logo %}
+                <img src="{{ system_settings.logo.url }}" alt="Logo">
+                {% endif %}
+                <div class="company-name">{{ system_settings.company_name_ar }}</div>
+                <div class="company-name" style="font-size: 14px; direction: ltr;">{{ system_settings.company_name_en }}</div>
+            </div>
+            
+            <div class="voucher-title">
+                <h1>سند قبض</h1>
+                <span>Receipt Voucher</span>
+            </div>
+            
+            <div style="text-align: left; direction: ltr;" class="meta-data">
+                <div><strong>No:</strong> {{ invoice.invoice_number }}</div>
+                <div><strong>Date:</strong> {{ today|date:"Y-m-d" }}</div>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <div class="details-row" style="flex-direction: column; align-items: flex-start;">
+                
+                <!-- Company Info (Always show, with dots if empty as requested) -->
+                <div style="width: 100%; display: flex; margin-bottom: 10px;">
+                    <span class="label" style="min-width: 130px;">اسم الشركة :</span>
+                    <span class="value">{{ invoice.reservation.guest.company_name|default:".................................................." }}</span>
+                </div>
+                
+                <div style="width: 100%; display: flex; margin-bottom: 10px;">
+                    <span class="label" style="min-width: 130px;">رقم السجل :</span>
+                    <span class="value">{{ invoice.reservation.guest.company_cr_number|default:".................................................." }}</span>
+                </div>
+
+                <div style="width: 100%; display: flex; margin-bottom: 10px;">
+                    <span class="label" style="min-width: 130px;">الرقم الضريبي :</span>
+                    <span class="value">{{ invoice.reservation.guest.company_tax_number|default:".................................................." }}</span>
+                </div>
+
+                <!-- Then Guest Name -->
+                <div style="width: 100%; display: flex;">
+                    <span class="label" style="min-width: 130px;">استلمنا من السيد / Received From:</span>
+                    <span class="value">
+                        {{ invoice.reservation.guest.name_ar }} 
+                        {% if invoice.reservation.guest.name_en %} / {{ invoice.reservation.guest.name_en }}{% endif %}
+                        
+                        <div style="font-size: 0.85em; margin-top: 5px; color: #444; font-weight: normal;">
+                            <span style="margin-left: 15px;">رقم الهوية / ID: {{ invoice.reservation.guest.id_number }}</span>
+                            <span>الهاتف / Phone: {{ invoice.reservation.guest.phone }}</span>
+                        </div>
+                    </span>
+                </div>
+            </div>
+
+            <div class="details-row">
+                <span class="label">مبلغ وقدره / The Sum of:</span>
+                <span class="value">{{ receipt_amount|floatformat:"-3" }} ر.ع  (OMR) - (إجمالي المدفوع / Total Paid)</span>
+            </div>
+            
+            <div class="details-row">
+                <span class="label">نقداً / شيك رقم / Cheque No:</span>
+                <span class="value">{{ invoice.reservation.get_payment_method_display }}</span>
+            </div>
+
+            <div class="details-row">
+                <span class="label">وذلك عن / Being Payment For:</span>
+                <span class="value">
+                    حجز غرفة رقم {{ invoice.reservation.room.room_number }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Financial Summary Box -->
+        <div class="amount-box">
+            <div class="amount-item">
+                <div class="subtitle">سعر الليلة<br>Price per Night</div>
+                <div class="number">{{ invoice.reservation.price_per_day|floatformat:"-3" }}</div>
+            </div>
+            <div class="amount-item">
+                <div class="subtitle">المدفوع<br>Paid Amount</div>
+                <div class="number">{{ receipt_amount|floatformat:"-3" }}</div>
+            </div>
+        </div>
+
+        <!-- Signatures -->
+        <div class="footer">
+            <div class="sig-box">
+                <div class="sig-title">المستلم<br>Receiver</div>
+                <div class="sig-line">التوقيع / Signature</div>
+            </div>
+            <div class="sig-box">
+                <div class="sig-title">المدير / المحاسب<br>Manager / Accountant</div>
+                <div class="sig-line">التوقيع / Signature</div>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #777;">
+            {{ system_settings.company_name_en }} - {{ system_settings.phone }}
+        </div>
+    </div>
+
+    <script>
+        // Auto print when loaded
+        window.onload = function() {
+            window.print();
+        }
+        
+        // Close window after print dialog is closed (printed or cancelled)
+        window.onafterprint = function() {
+            window.close();
+        }
+    </script>
+</body>
+</html>

@@ -176,6 +176,35 @@
                             </div>
                         </div>
 
+                        <!-- Company Information -->
+                        <div class="row mb-4">
+                            <h5 class="card-title mb-3 border-bottom pb-2">{% trans "بيانات الشركة (اختياري) | Company Information (Optional)" %}</h5>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.company_name.label }}</label>
+                                {{ form.company_name }}
+                                {% if form.company_name.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.company_name.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.company_cr_number.label }}</label>
+                                {{ form.company_cr_number }}
+                                {% if form.company_cr_number.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.company_cr_number.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.company_tax_number.label }}</label>
+                                {{ form.company_tax_number }}
+                                {% if form.company_tax_number.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.company_tax_number.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
                         <!-- Additional Information -->
                         <div class="row mb-4">
                             <div class="col-12">
@@ -517,28 +546,48 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Convert to base64
         const imageData = canvas.toDataURL('image/jpeg');
+        
+        scannerStatus.innerHTML = '<div class="alert alert-info">{% trans "جاري المعالجة... | Processing..." %}</div>';
+
+        // Get CSRF token
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (!csrfToken) {
+            console.error('CSRF token not found');
+            scannerStatus.innerHTML = '<div class="alert alert-danger">{% trans "خطأ: رمز الأمان غير موجود | Error: CSRF token not found" %}</div>';
+            return;
+        }
+
+        console.log('Sending image to server for OCR processing...');
 
         // Send to server for OCR processing
         fetch('{% url "guests:scan_id" %}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                'X-CSRFToken': csrfToken.value
             },
             body: JSON.stringify({ image: imageData })
         })
-        .then(response => response.json())
+        .then(response => {
+            console.log('Response status:', response.status);
+            if (!response.ok) {
+                throw new Error('Network response was not ok: ' + response.status);
+            }
+            return response.json();
+        })
         .then(data => {
+            console.log('Data received:', data);
             if (data.success) {
                 displayScannerResults(data.data);
                 fillFormFromScannerData(data.data);
+                scannerStatus.innerHTML = '<div class="alert alert-success">{% trans "تم استخراج البيانات بنجاح | Data extracted successfully" %}</div>';
             } else {
                 scannerStatus.innerHTML = '<div class="alert alert-warning">' + (data.message || '{% trans "فشل استخراج البيانات | Failed to extract data" %}') + '</div>';
             }
         })
         .catch(err => {
             console.error('Error:', err);
-            scannerStatus.innerHTML = '<div class="alert alert-danger">{% trans "خطأ في المعالجة | Processing error" %}</div>';
+            scannerStatus.innerHTML = '<div class="alert alert-danger">{% trans "خطأ في المعالجة | Processing error" %}: ' + err.message + '</div>';
         });
     }
 

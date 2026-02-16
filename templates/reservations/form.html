@@ -5,6 +5,27 @@
 {% block title %}{{ title }} - {{ block.super }}{% endblock %}
 
 {% block content %}
+<style>
+    /* Increase font size and weight by ~15% as requested */
+    .card-body form .form-label {
+        font-size: 1.15rem !important;
+        font-weight: 800 !important;
+    }
+    .card-body form .form-control,
+    .card-body form .form-select,
+    .card-body form .input-group-text,
+    .card-body form .btn {
+        font-size: 1.15rem !important;
+        font-weight: 700 !important;
+    }
+    .card-body form input::placeholder {
+        font-weight: 500 !important;
+    }
+    .select2-container .select2-selection--single .select2-selection__rendered {
+        font-size: 1.15rem !important;
+        font-weight: 700 !important;
+    }
+</style>
 <div class="container-fluid py-4">
     <!-- Page Header -->
     <div class="row mb-4">
@@ -61,6 +82,10 @@
                                     </button>
                                     <small class="text-muted" id="scan-import-status"></small>
                                 </div>
+                                <div class="scanner-note mt-2">
+                                    {% trans "لقراءة البيانات تلقائياً، تأكد من تشغيل تطبيق الماسح على الجهاز الآخر." %}
+                                    | {% trans "For automatic reading, ensure Scanner Agent is running on the other device." %}
+                                </div>
                                 <!-- Hidden form fields for images -->
                                 {{ form.id_image_front }}
                                 {{ form.id_image_back }}
@@ -77,7 +102,7 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="col-md-6 mb-3">
+                                        <div class="col-md-6 mb-3" id="scan-image-back-col">
                                             <label class="form-label">{% trans "الوجه الخلفي | Back" %}</label>
                                             <div style="border: 2px solid #dee2e6; border-radius: 8px; padding: 10px; background: #f8f9fa;">
                                                 <img id="scan-image-back" src="" alt="ID Back" class="scan-preview-image" style="width: 100%; max-height: 250px; border-radius: 6px; display: none;">
@@ -256,7 +281,7 @@
                                 </div>
                                 <div class="form-text mt-1">
                                     <strong>{% trans "المجموع | Total" %}:</strong>
-                                    <span id="total_amount">0.00</span>
+                                    <span id="total_amount">0</span>
                                     <span class="text-muted">{% trans "ر.ع | OMR" %}</span>
                                 </div>
                                 {% if form.price_per_day.errors %}
@@ -270,6 +295,19 @@
                                 {% if form.payment_method.errors %}
                                     <div class="invalid-feedback d-block">{{ form.payment_method.errors }}</div>
                                 {% endif %}
+                                <script>
+                                    document.addEventListener('DOMContentLoaded', function() {
+                                        var pmSelect = document.querySelector('select[name="payment_method"]');
+                                        if(pmSelect) {
+                                            for(var i=0; i < pmSelect.options.length; i++) {
+                                                if(pmSelect.options[i].value === 'unpaid') {
+                                                    pmSelect.options[i].style.color = 'red';
+                                                    pmSelect.options[i].style.fontWeight = 'bold';
+                                                }
+                                            }
+                                        }
+                                    });
+                                </script>
                             </div>
 
                             <div class="col-md-4 mb-3 equal-col">
@@ -357,6 +395,14 @@
         background: #b7e0fb;
         color: #001a36;
     }
+    .scanner-note {
+        background: #f3f7ff;
+        border: 1px dashed #9bb4ff;
+        color: #1e3a8a;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 0.95rem;
+    }
 </style>
 
 <script>
@@ -395,18 +441,29 @@ document.addEventListener('DOMContentLoaded', function() {
     let scanLastStamp = localStorage.getItem('scanLastStamp') || '';
 
     function setDefaultCheckIn() {
-        if (!checkInInput || checkInInput.value) return;
+        const checkInInput = document.getElementById('id_check_in');
+        if (!checkInInput) return;
+        
         const now = new Date();
         const pad = (n) => String(n).padStart(2, '0');
+        // Force 24H format: dd/mm/yyyy HH:MM
+        const formatDateTime = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
-        if (checkInInput.type === 'datetime-local' || checkInInput.type === 'datetime') {
-            const val = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-            checkInInput.value = val;
-        } else if (checkInInput.type === 'date') {
-            const val = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-            checkInInput.value = val;
-        } else {
-            checkInInput.value = now.toLocaleString();
+        // If empty, set to now
+        if (!checkInInput.value) {
+             if (checkInInput.type === 'text') {
+                checkInInput.value = formatDateTime(now);
+             }
+             return;
+        }
+        
+        // If it looks like US format or has PM/AM, fix it
+        // Check for comma, PM/AM, or slashes where month might be first (heuristic)
+        if (checkInInput.value.match(/[ap]m/i) || checkInInput.value.includes(',')) {
+             const d = new Date(checkInInput.value);
+             if (!isNaN(d.getTime())) {
+                 checkInInput.value = formatDateTime(d);
+             }
         }
     }
 
@@ -491,7 +548,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 	        // 5-hour bookings are billed as a single unit (price_per_day is used as the 5-hour price)
 	        if (isHourlyBooking()) {
-	            totalAmountEl.textContent = price.toFixed(2);
+	            totalAmountEl.textContent = parseFloat(price.toFixed(3));
 	            return;
 	        }
 
@@ -505,7 +562,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const total = price * nights;
-        totalAmountEl.textContent = total.toFixed(2);
+        totalAmountEl.textContent = parseFloat(total.toFixed(3));
     }
 
     if (priceInput) priceInput.addEventListener('input', calculateTotal);
@@ -632,11 +689,32 @@ document.addEventListener('DOMContentLoaded', function() {
         showMessage('تم اختيار النزيل وملء البيانات تلقائياً | Guest selected and data filled', 'success');
     }
 
-    function calculateIssueDate(expiryDate, idType, nationality) {
-        if (!expiryDate) return null;
+    // Helper to parse dates from YYYY-MM-DD or dd/mm/yyyy
+    function parseDateAny(dateStr) {
+        if (!dateStr) return null;
+        // Try YYYY-MM-DD
+        if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+            const parts = dateStr.split('-');
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+        // Try dd/mm/yyyy
+        if (dateStr.match(/^\d{1,2}\/\d{1,2}\/\d{4}$/)) {
+            const parts = dateStr.split('/');
+            return new Date(parts[2], parts[1] - 1, parts[0]);
+        }
+        const d = new Date(dateStr);
+        return isNaN(d.getTime()) ? null : d;
+    }
 
-        const expiry = new Date(expiryDate);
-        if (isNaN(expiry.getTime())) return null;
+    function formatDateDDMMYYYY(dateObj) {
+        if (!dateObj) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(dateObj.getDate())}/${pad(dateObj.getMonth() + 1)}/${dateObj.getFullYear()}`;
+    }
+
+    function calculateIssueDate(expiryDate, idType, nationality) {
+        const expiry = parseDateAny(expiryDate);
+        if (!expiry) return null;
 
         let yearsToSubtract = 2; // Default
 
@@ -654,12 +732,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const issueDate = new Date(expiry);
         issueDate.setFullYear(issueDate.getFullYear() - yearsToSubtract);
 
-        // Format as YYYY-MM-DD
-        const year = issueDate.getFullYear();
-        const month = String(issueDate.getMonth() + 1).padStart(2, '0');
-        const day = String(issueDate.getDate()).padStart(2, '0');
-
-        return `${year}-${month}-${day}`;
+        // Format as dd/mm/yyyy
+        return formatDateDDMMYYYY(issueDate);
     }
 
     function fillGuestFromScan(guest) {
@@ -667,14 +741,28 @@ document.addEventListener('DOMContentLoaded', function() {
         if (nameInput && guest.guest_name_ar) nameInput.value = guest.guest_name_ar;
         if (tribeInput && guest.guest_tribe) tribeInput.value = guest.guest_tribe;
         if (idNumberInput && guest.guest_id_number) idNumberInput.value = guest.guest_id_number;
-        if (idTypeSelect && guest.guest_id_type) idTypeSelect.value = guest.guest_id_type;
+        
+        // Smarter ID Type assignment: Don't downgrade "Passport" to default "National ID"
+        // This handles cases where scanner defaults to ID but user knows it's a passport
+        if (idTypeSelect && guest.guest_id_type) {
+            if (idTypeSelect.value === 'passport' && guest.guest_id_type === 'national_id') {
+                // Keep user selection
+            } else {
+                idTypeSelect.value = guest.guest_id_type;
+            }
+        }
+        
         if (nationalitySelect && guest.guest_nationality) nationalitySelect.value = guest.guest_nationality;
-        if (birthDateInput && guest.guest_date_of_birth) birthDateInput.value = guest.guest_date_of_birth;
-        if (expiryDateInput && guest.guest_id_expiry_date) expiryDateInput.value = guest.guest_id_expiry_date;
+        
+        if (birthDateInput && guest.guest_date_of_birth) {
+            birthDateInput.value = formatDateDDMMYYYY(parseDateAny(guest.guest_date_of_birth));
+        }
+        if (expiryDateInput && guest.guest_id_expiry_date) {
+            expiryDateInput.value = formatDateDDMMYYYY(parseDateAny(guest.guest_id_expiry_date));
+        }
 
         // Auto-calculate issue date from expiry date
         if (guest.guest_id_expiry_date) {
-            // Always calculate, even if issue_date is provided (to ensure consistency)
             const calculatedIssueDate = calculateIssueDate(
                 guest.guest_id_expiry_date,
                 guest.guest_id_type,
@@ -698,6 +786,18 @@ document.addEventListener('DOMContentLoaded', function() {
 		        const delayMs = Number.isFinite(opts.delayMs) ? opts.delayMs : 700;
 	            const forceBack = !!opts.forceBack;
 	            const isPassport = idTypeSelect && idTypeSelect.value === 'passport';
+
+                // Toggle back column visibility based on ID type
+                const backCol = document.getElementById('scan-image-back-col');
+                if (backCol) {
+                    // Hide back column if passport (and not forced to show back)
+                    if (isPassport && !forceBack) {
+                        backCol.style.display = 'none';
+                    } else {
+                        backCol.style.display = 'block';
+                    }
+                }
+
 	            // Robustness: if ID type is misclassified as passport by the scanner, we still want to fetch back
 	            // when the user explicitly asks to show images (forceBack=true).
 	            const shouldFetchBack = forceBack || !isPassport;
@@ -782,10 +882,10 @@ document.addEventListener('DOMContentLoaded', function() {
 	                if (backField) backField.value = '';
 	            }
 
-	            // Show wrapper if at least one image loaded
-	            if (ok && scanImageWrapper) {
-	                scanImageWrapper.style.display = 'block';
-	            }
+                // Always show wrapper so users can see placeholders/status
+                if (scanImageWrapper) {
+                    scanImageWrapper.style.display = 'block';
+                }
 
 	            // Retry logic: if we got front but back is still missing, the scanner might still be writing the back file.
 		            const needBack = shouldFetchBack;
@@ -849,7 +949,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (data.stamp) updateScanStamp(data.stamp);
         if (data.has_new && data.guest) {
             fillGuestFromScan(data.guest);
-	            fetchLatestImages({ forceBack: true });
+	            fetchLatestImages({ forceBack: false });
             setScanStatus('{% trans "تم استيراد بيانات جديدة" %}');
             stopScanPolling();
             return true;
@@ -1003,6 +1103,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (scanImportBtn) {
         scanImportBtn.addEventListener('click', function() {
+            if (scanImageWrapper) {
+                scanImageWrapper.style.display = 'block';
+            }
             startScanPolling();
             requestScanData({ since: scanLastStamp || '' })
                 .then(handleScanResult)
@@ -1012,21 +1115,46 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (scanImageBtn) {
         scanImageBtn.addEventListener('click', function() {
-            setScanStatus('{% trans "جارٍ تحميل الصور..." %}');
-	            fetchLatestImages({ forceBack: true }).then(result => {
-	                const isPassport = idTypeSelect && idTypeSelect.value === 'passport';
-		                if (result && result.frontOk && !result.backOk) {
-	                    const errMsg = (result.back && (result.back.error || result.back._body)) ? (result.back.error || result.back._body) : '{% trans "لا توجد صورة" %}';
-	                    setScanStatus(`{% trans "تم تحميل الوجه الأمامي فقط" %} - Back: ${errMsg}`);
-	                } else if (result && result.ok) {
-	                    setScanStatus('{% trans "تم تحميل الصور" %}');
-	                } else {
-	                    const errMsg = result && (result.error || (result.front && result.front.error) || (result.back && result.back.error));
-	                    setScanStatus(errMsg || '{% trans "لا توجد صور حالياً" %}');
-	                }
-            });
+            setScanStatus('{% trans "جارٍ تحميل البيانات والصور..." %}');
+
+            // 1. Fetch Guest Data (force latest by sending empty 'since')
+            requestScanData({ since: '' })
+                .then(data => {
+                    if (data && data.success && data.has_new && data.guest) {
+                        fillGuestFromScan(data.guest);
+                        setScanStatus('{% trans "تم استيراد البيانات، جارٍ تحميل الصور..." %}');
+                    } else if (data && data.error) {
+                        console.warn('Scan data error:', data.error);
+                    }
+                })
+                .catch(err => console.error('Scan data fetch error:', err))
+                .finally(() => {
+                    // 2. Fetch Images (regardless of data success)
+                    // Pass forceBack: false so passports do NOT try to fetch a back image
+                    fetchLatestImages({ forceBack: false }).then(result => {
+                        const isPassport = idTypeSelect && idTypeSelect.value === 'passport';
+                        
+                        if (result && result.frontOk && !result.backOk) {
+                            // If passport, this is success (since we didn't ask for back)
+                            if (isPassport) {
+                                setScanStatus('{% trans "تم تحميل صورة الجواز والبيانات" %}');
+                            } else {
+                                // For ID cards, missing back image IS an issue/warning
+                                const errMsg = (result.back && (result.back.error || result.back._body)) ? (result.back.error || result.back._body) : '{% trans "لا توجد صورة" %}';
+                                setScanStatus(`{% trans "تم تحميل الوجه الأمامي فقط" %} - Back: ${errMsg}`);
+                            }
+                        } else if (result && result.ok) {
+                            setScanStatus('{% trans "تم تحميل الصور والبيانات" %}');
+                        } else {
+                            const errMsg = result && (result.error || (result.front && result.front.error) || (result.back && result.back.error));
+                            setScanStatus(errMsg || '{% trans "لا توجد صور حالياً" %}');
+                        }
+                    });
+                });
         });
     }
+
+    // === UPLOAD HANDLER REMOVED ===
 
     // Auto-calculate issue date when expiry date changes
     if (expiryDateInput) {
@@ -1046,7 +1174,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Also recalculate when ID type changes
     if (idTypeSelect) {
+        // Helper to toggle back image column visibility
+        const updateBackImageVisibility = function() {
+            const backCol = document.getElementById('scan-image-back-col');
+            if (backCol) {
+               backCol.style.display = (idTypeSelect.value === 'passport') ? 'none' : 'block';
+            }
+        };
+
         idTypeSelect.addEventListener('change', function() {
+            updateBackImageVisibility();
+
             const expiryDate = expiryDateInput ? expiryDateInput.value : '';
             const idType = this.value;
             const nationality = nationalitySelect ? nationalitySelect.value : '';
@@ -1058,6 +1196,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
         });
+        
+        // Initial state check
+        updateBackImageVisibility();
     }
 
     // Also recalculate when nationality changes

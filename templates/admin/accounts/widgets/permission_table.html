@@ -1,0 +1,22 @@
+<table class="table" style="width: 100%; border-collapse: collapse;">
+    <thead>
+        <tr>
+            <th style="text-align: start; padding: 6px 8px;">Permission</th>
+            <th style="text-align: center; padding: 6px 8px; width: 80px;">Allowed</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for group, options, index in widget.optgroups %}
+            {% for option in options %}
+            <tr>
+                <td style="padding: 6px 8px; border-top: 1px solid #e5e5e5;">
+                    {{ option.label }}
+                </td>
+                <td style="padding: 6px 8px; border-top: 1px solid #e5e5e5; text-align: center;">
+                    {% include option.template_name with widget=option %}
+                </td>
+            </tr>
+            {% endfor %}
+        {% endfor %}
+    </tbody>
+</table>

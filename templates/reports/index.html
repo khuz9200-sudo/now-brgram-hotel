@@ -164,6 +164,22 @@
             </div>
         </div>
 
+        <!-- Tax Report -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 border-warning">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-receipt fa-3x text-warning"></i>
+                    </div>
+                    <h4 class="card-title">{% trans "تقرير رسوم البلدية | Municipal Tax Report" %}</h4>
+                    <p class="card-text">{% trans "عرض جميع الفواتير مع حساب ضريبة البلدية 5%" %}</p>
+                    <a href="{% url 'reports:tax' %}" class="btn btn-warning">
+                        <i class="fas fa-eye me-2"></i>{% trans "عرض التقرير | View Report" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+
         <!-- Edit Log Report -->
         <div class="col-md-6 col-lg-4 mb-4">
             <div class="card h-100 border-dark">

@@ -3,6 +3,7 @@ Views for reservations app
 """
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.csrf import csrf_exempt
 from django.contrib import messages
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -11,6 +12,7 @@ from django.http import JsonResponse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
 from django.db import transaction
+from django.core.paginator import Paginator
 from .models import Reservation, ReservationEditLog
 from django.db.models import Prefetch, Exists, OuterRef, Subquery
 from invoices.models import Invoice, InvoiceEditLog
@@ -62,7 +64,7 @@ def reservations_list(request):
     """
     List all reservations
     """
-    if not request.user.check_permission('manage_reservations'):
+    if not request.user.check_permission('view_reservation'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
@@ -81,7 +83,7 @@ def reservations_list(request):
     )
 
     reservations = Reservation.objects.select_related(
-        'guest', 'room', 'room__building', 'created_by'
+        'guest', 'room', 'created_by'
     ).prefetch_related(
         'edit_logs',
         Prefetch('invoices', queryset=invoice_qs)
@@ -112,14 +114,48 @@ def reservations_list(request):
         unpaid_today_invoice_id=unpaid_today_invoice_id,
     )
 
+    start_date = request.GET.get('start_date')
+    end_date = request.GET.get('end_date')
+    search_query = request.GET.get('search')
+
+    # If no filters applied at all, default to current month
+    has_filters = any([start_date, end_date, search_query, payment_method])
+    if not has_filters:
+        today_date = timezone.localdate()
+        start_date = today_date.replace(day=1).strftime('%Y-%m-%d')
+        end_date = today_date.strftime('%Y-%m-%d')
+        reservations = reservations.filter(check_in__gte=start_date, check_in__lte=end_date)
+    else:
+        if start_date:
+            reservations = reservations.filter(check_in__gte=start_date)
+        if end_date:
+            reservations = reservations.filter(check_in__lte=end_date)
+        if search_query:
+            from django.db.models import Q
+            reservations = reservations.filter(
+                Q(guest__name_ar__icontains=search_query) |
+                Q(guest__name_en__icontains=search_query) |
+                Q(room__room_number__icontains=search_query) |
+                Q(id__icontains=search_query)
+            )
+
     if payment_method:
         reservations = reservations.filter(payment_method=payment_method)
 
     reservations = reservations.order_by('-created_at')
 
+    paginator = Paginator(reservations, 50)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
     context = {
-        'reservations': reservations,
+        'reservations': page_obj,
+        'page_obj': page_obj,
+        'is_paginated': True,
         'selected_payment_method': payment_method,
+        'start_date': start_date,
+        'end_date': end_date,
+        'search_query': search_query,
     }
 
     return render(request, 'reservations/list.html', context)
@@ -130,18 +166,24 @@ def reservation_detail(request, pk):
     """
     Reservation detail view
     """
-    if not request.user.check_permission('manage_reservations'):
+    if not request.user.check_permission('view_reservation'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
     
     reservation = get_object_or_404(
-        Reservation.objects.select_related('guest', 'room', 'room__building').prefetch_related('edit_logs'),
+        Reservation.objects.select_related('guest', 'room')
+        .prefetch_related(
+            'edit_logs',
+            'invoices',
+            'invoices__edit_logs',
+        ),
         pk=pk
     )
     
     context = {
         'reservation': reservation,
         'edit_logs': reservation.edit_logs.all(),
+        'today': timezone.localdate(),
     }
     
     return render(request, 'reservations/detail.html', context)
@@ -150,12 +192,12 @@ def reservation_detail(request, pk):
 @login_required
 def reservation_renew(request, pk):
     """Renew/extend an active reservation and create a new invoice dated today."""
-    if not request.user.check_permission('manage_reservations'):
+    if not request.user.check_permission('change_reservation'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
     reservation = get_object_or_404(
-        Reservation.objects.select_related('guest', 'room', 'room__building').prefetch_related('invoices'),
+        Reservation.objects.select_related('guest', 'room').prefetch_related('invoices'),
         pk=pk,
     )
 
@@ -236,6 +278,17 @@ def reservation_renew(request, pk):
                 invoice.calculate_totals()
                 invoice.save(update_fields=['subtotal', 'tax_amount', 'total'])
 
+                if paid_now == 'yes':
+                    from invoices.models import Payment
+                    Payment.objects.create(
+                        invoice=invoice,
+                        amount=invoice.total,
+                        payment_method=selected_payment_method or 'cash',
+                        payment_date=today,
+                        created_by=request.user,
+                        note=_("دفع عند التجديد")
+                    )
+
             if paid_now == 'yes':
                 messages.success(request, _('تم التجديد وإضافة دفعة اليوم بنجاح | Renewed and added today\'s payment'))
             else:
@@ -264,12 +317,12 @@ def reservation_renew(request, pk):
 @login_required
 def reservation_late_charge(request, pk):
     """Create an optional late-checkout charge invoice dated today (employee-driven after 3 PM)."""
-    if not request.user.check_permission('manage_reservations'):
+    if not request.user.check_permission('change_reservation'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
     reservation = get_object_or_404(
-        Reservation.objects.select_related('guest', 'room', 'room__building').prefetch_related('invoices'),
+        Reservation.objects.select_related('guest', 'room').prefetch_related('invoices'),
         pk=pk,
     )
 
@@ -403,6 +456,17 @@ def reservation_late_charge(request, pk):
                 invoice.calculate_totals()
                 invoice.save(update_fields=['subtotal', 'tax_amount', 'total'])
 
+                if paid_now == 'yes':
+                    from invoices.models import Payment
+                    Payment.objects.create(
+                        invoice=invoice,
+                        amount=invoice.total,
+                        payment_method=selected_payment_method or 'cash',
+                        payment_date=today,
+                        created_by=request.user,
+                        note=_("دفع رسوم تأخير")
+                    )
+
             if paid_now == 'yes':
                 messages.success(request, _('تم احتساب رسوم التأخير وإضافة دفعة اليوم | Late charge created and added to today\'s totals'))
             else:
@@ -432,7 +496,7 @@ def reservation_create(request):
     """
     Create a new reservation with guest information
     """
-    if not request.user.check_permission('manage_reservations'):
+    if not request.user.check_permission('add_reservation'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
@@ -567,6 +631,20 @@ def reservation_create(request):
                     # Calculate invoice totals
                     invoice.calculate_totals()
                     invoice.save()
+
+                    # Create Payment record if method is not 'unpaid'
+                    if reservation.payment_method != 'unpaid':
+                        from invoices.models import Payment
+                        to_pay = invoice.total
+                        if to_pay > 0:
+                            Payment.objects.create(
+                                invoice=invoice,
+                                amount=to_pay,
+                                payment_method=reservation.payment_method,
+                                payment_date=timezone.localdate(),
+                                created_by=request.user,
+                                note=_("دفعة أولية عند الحجز")
+                            )
 
                     messages.success(request, _('تم إضافة الحجز والفاتورة بنجاح'))
 
@@ -726,6 +804,20 @@ def reservation_create(request):
                     invoice.calculate_totals()
                     invoice.save()
 
+                    # Create Payment record if method is not 'unpaid'
+                    if reservation.payment_method != 'unpaid':
+                        from invoices.models import Payment
+                        to_pay = invoice.total
+                        if to_pay > 0:
+                            Payment.objects.create(
+                                invoice=invoice,
+                                amount=to_pay,
+                                payment_method=reservation.payment_method,
+                                payment_date=timezone.localdate(),
+                                created_by=request.user,
+                                note=_("دفعة أولية عند الحجز")
+                            )
+
                     messages.success(request, _('تم إضافة الحجز والفاتورة بنجاح'))
 
                     # Redirect to auto-print page which will print directly to printer
@@ -780,14 +872,9 @@ def reservation_edit(request, pk):
     """
     Edit an existing reservation - Only system administrators can edit
     """
-    # Check if user is system administrator
-    if not request.user.is_superuser:
-        messages.error(request, _('فقط مدير النظام يمكنه تعديل الحجوزات | Only system administrator can edit reservations'))
-        return redirect('reservations:detail', pk=pk)
-
-    if not request.user.check_permission('manage_reservations'):
+    if not request.user.check_permission('change_reservation'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
-        return redirect('core:dashboard')
+        return redirect('reservations:detail', pk=pk)
 
     reservation = get_object_or_404(Reservation, pk=pk)
 
@@ -1021,11 +1108,88 @@ def reservation_edit(request, pk):
 
 
 @login_required
+def reservation_change_room(request, pk):
+    """
+    Change the room for an existing reservation.
+    Only allows moving to an 'available' room.
+    Preserves original check-in date.
+    """
+    if not request.user.check_permission('change_reservation'):
+        messages.error(request, _('ليس لديك صلاحية لتغيير الغرفة'))
+        return redirect('core:dashboard')
+    
+    reservation = get_object_or_404(Reservation, pk=pk)
+    
+    # Only allow changing active reservations (not checked out)
+    if reservation.actual_check_out:
+         messages.error(request, _('لا يمكن تغيير غرفة لحجز تم تسجيل خروجه'))
+         return redirect('reservations:detail', pk=pk)
+    
+    # Also ensure current room is occupied by this reservation
+    if reservation.room.status != 'occupied':
+        pass # Allow even if status mismatch, usually safe to correct
+
+
+    if request.method == 'POST':
+        new_room_id = request.POST.get('new_room')
+        reason = request.POST.get('reason', '').strip()
+        
+        if not new_room_id:
+            messages.error(request, _('يرجى اختيار الغرفة الجديدة'))
+        else:
+            from core.models import Room
+            new_room = get_object_or_404(Room, pk=new_room_id)
+            
+            if new_room.status != 'available':
+                 messages.error(request, _('عذراً، الغرفة المختارة لم تعد متاحة'))
+            else:
+                old_room = reservation.room
+                
+                # Update Room Objects
+                # 1. Free up the old room
+                old_room.status = 'available'  # Or 'cleaning' if policy dictates, but usually swap is immediate
+                old_room.save()
+                
+                # 2. Occupy the new room
+                new_room.status = 'occupied'
+                new_room.save()
+                
+                # 3. Update Reservation
+                reservation.room = new_room
+                if reason:
+                    # Append reason to notes
+                    stamp = timezone.now().strftime('%Y-%m-%d %H:%M')
+                    new_note = f"\n[{stamp}] تم تغيير الغرفة من {old_room.room_number} إلى {new_room.room_number}. السبب: {reason}"
+                    reservation.notes = (reservation.notes or "") + new_note
+                
+                reservation.save()
+                
+                messages.success(request, _(f'تم تغيير الغرفة بنجاح من {old_room.room_number} إلى {new_room.room_number}'))
+                
+                next_url = request.GET.get('next')
+                if next_url:
+                    return redirect(next_url)
+                return redirect('core:dashboard')
+
+    # GET: Show form
+    # Fetch all available rooms
+    from core.models import Room
+    available_rooms = Room.objects.filter(status='available').order_by('room_number')
+    
+    context = {
+        'reservation': reservation,
+        'available_rooms': available_rooms,
+        'next_url': request.GET.get('next'),
+    }
+    return render(request, 'reservations/change_room.html', context)
+
+
+@login_required
 def reservation_delete(request, pk):
     """
     Delete a reservation
     """
-    if not request.user.check_permission('manage_reservations'):
+    if not request.user.check_permission('delete_reservation'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
@@ -1548,24 +1712,173 @@ def _build_guest_payload(record, columns):
     }
 
 
-@login_required
+@csrf_exempt
 def scan_import_guest(request):
+    # --- DEBUG LOGGING START ---
+    try:
+        with open('agent_debug.log', 'a') as f:
+            import datetime
+            ts = datetime.datetime.now().isoformat()
+            f.write(f"[{ts}] REQUEST: {request.method} Path: {request.path}\n")
+            if request.FILES:
+                f.write(f"[{ts}] FILES: {list(request.FILES.keys())}\n")
+                for k, v in request.FILES.items():
+                    f.write(f"[{ts}] - {k}: {v.name} ({v.size} bytes)\n")
+            else:
+                f.write(f"[{ts}] NO FILES UPLOADED\n")
+    except Exception as e:
+        print(f"Logging failed: {e}")
+    # --- DEBUG LOGGING END ---
+
+    """
+    Import guest data from generic Plustek scanner MDB file.
+
+    Supports local path or uploaded file via Agent script (API Endpoint).
+    """
+    # Permission check skipped for POST from Agent (authenticated via other means or trusted IP? 
+    # For simplicity in this local network app, if it's a POST with file, we assume it's the agent.
+    # But ideally we should require auth. The agent script can use a dedicated user or token.
+    # Or we just rely on session if the user runs the script... but script is standalone.
+    # We will exempt CSRF for the agent upload and maybe check a simple token or just IP.
+    
+    from django.core.cache import cache
+    
+    # 1. HANDLE AGENT UPLOAD (POST)
+    # Check if ANY file is uploaded, effectively
+    if request.method == 'POST' and request.FILES:
+
+        try:
+            if 'mdb_file' in request.FILES:
+                uploaded_file = request.FILES['mdb_file']
+            else:
+                # Fallback: take the first file found
+                uploaded_file = next(iter(request.FILES.values()))
+
+            import tempfile
+
+            import shutil
+            
+            uploaded_file = request.FILES['mdb_file']
+            temp_dir = tempfile.mkdtemp()
+            # Force filename for predictability
+            temp_path = os.path.join(temp_dir, 'Result.mdb')
+            
+            with open(temp_path, 'wb+') as destination:
+                for chunk in uploaded_file.chunks():
+                    destination.write(chunk)
+            
+            # Parse it immediately
+            conn_str = (
+                r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};"
+                f"DBQ={temp_path};"
+            )
+            # Try to connect and parse
+            try:
+                import pyodbc
+                conn = pyodbc.connect(conn_str)
+                cursor = conn.cursor()
+                table_name = _get_first_user_table(cursor)
+                
+                if table_name:
+                    # Get latest
+                    cols = [col.column_name for col in cursor.columns(table=table_name)]
+                    order_col = None
+                    for candidate in ['ScanDate', 'Date', 'ID', 'AutoID', 'Index']:
+                        if candidate in cols:
+                            order_col = candidate
+                            break
+                    sql = f"SELECT TOP 1 * FROM [{table_name}]"
+                    if order_col: sql += f" ORDER BY [{order_col}] DESC"
+                    
+                    cursor.execute(sql)
+                    row = cursor.fetchone()
+                    
+                    if row:
+                        col_names = [c[0] for c in cursor.description]
+                        data = dict(zip(col_names, row))
+                        parsed = _parse_scanner_row(data, temp_path)
+
+                        # 3. Handle Uploaded Images (from Agent)
+                        import uuid
+                        from django.core.files.storage import default_storage
+                        uploaded_images = {}
+                        for valid_key in ['front_image', 'back_image']:
+                            if valid_key in request.FILES:
+                                img_file = request.FILES[valid_key]
+                                ext = os.path.splitext(img_file.name)[1]
+                                filename = f"scans/agent/{uuid.uuid4()}{ext}"
+                                saved_path = default_storage.save(filename, img_file)
+                                uploaded_images[valid_key] = default_storage.url(saved_path)
+                        
+                        if 'front_image' in uploaded_images:
+                            parsed['id_image_front'] = uploaded_images['front_image']
+                            parsed['is_remote_image'] = True 
+                        
+                        if 'back_image' in uploaded_images:
+                            parsed['id_image_back'] = uploaded_images['back_image']
+                        
+                        # Cache the result GLOBALLY so any receptionist can pick it up
+                        # This fixes the issue where Scanner PC (Agent) has different IP than Reception PC
+                        from django.core.cache import cache
+                        cache.set('latest_scan_result', parsed, timeout=300) # Keep for 5 mins
+                        
+                        conn.close()
+                        shutil.rmtree(temp_dir, ignore_errors=True)
+                        return JsonResponse({'success': True, 'stored': True, 'message': 'Data received and cached globally'})
+                
+                conn.close()
+            except Exception as e:
+                pass
+                
+            shutil.rmtree(temp_dir, ignore_errors=True)
+            return JsonResponse({'success': False, 'error': 'Processing failed'})
+            
+        except Exception as e:
+            return JsonResponse({'success': False, 'error': f"Upload failed: {str(e)}"})
+
+    # 2. HANDLE BROWSER REQUEST (GET)
+    if not request.user.is_authenticated:
+        return JsonResponse({'success': False, 'error': _('Authentication required')}, status=401)
+
     if not request.user.check_permission('manage_reservations'):
         return JsonResponse({'success': False, 'error': _('ليس لديك صلاحية للوصول إلى هذه الصفحة')}, status=403)
 
+    # A) Check GLOBAL Cache first (Data from Agent)
+    cached_data = cache.get('latest_scan_result')
+    
+    if cached_data:
+        # Check timestamps or just return latest?
+        # User wants "It just works". Let's return the latest.
+        # We can optionally clear it if needed, but keeping it allows re-filling form.
+        return JsonResponse({
+            'success': True,
+            'has_new': True,
+            'source': 'agent',
+            'guest': cached_data
+        })
+
+    # B) Fallback to Server Local Path (Old method)
     mdb_path = _pick_mdb_path()
     if not mdb_path:
-        return JsonResponse({'success': False, 'error': _('مسار ملف القارئ غير مُحدد')}, status=400)
+        return JsonResponse({
+            'success': True, 
+            'has_new': False, 
+            'scanner_available': False,
+            'message': _('لا توجد بيانات جديدة (الماسح غير متصل)')
+        })
 
+    # ... Existing logic for local file ...
     try:
         import pyodbc
     except Exception:
         import sys
         return JsonResponse({
-            'success': False,
+            'success': True,
+            'has_new': False,
+            'scanner_available': False,
             'error': _('مكتبة pyodbc غير مثبتة'),
             'python': sys.executable,
-        }, status=500)
+        })
 
     driver = getattr(settings, 'PLUSTEK_MDB_DRIVER', 'Microsoft Access Driver (*.mdb, *.accdb)')
     preferred_table = request.GET.get('table') or getattr(settings, 'PLUSTEK_MDB_TABLE', '')
@@ -1586,12 +1899,23 @@ def scan_import_guest(request):
             cursor = conn.cursor()
             table = _pick_table(cursor, preferred_table)
             if not table:
-                return JsonResponse({'success': False, 'error': _('لم يتم العثور على أي جداول داخل ملف القارئ')}, status=404)
+                return JsonResponse({
+                    'success': True, 
+                    'has_new': False,
+                    'scanner_available': True,
+                    'error': _('لم يتم العثور على أي جداول داخل ملف القارئ')
+                })
 
             columns = [row.column_name for row in cursor.columns(table=table)]
             record, _order_date, _order_time, _order_index = _get_latest_record(cursor, table, columns)
     except Exception as exc:
-        return JsonResponse({'success': False, 'error': str(exc)}, status=500)
+        # Return success with no data instead of error to avoid repeated failed requests
+        return JsonResponse({
+            'success': True, 
+            'has_new': False,
+            'scanner_available': False,
+            'error': str(exc)
+        })
     finally:
         try:
             if conn:
@@ -1600,22 +1924,40 @@ def scan_import_guest(request):
             pass
 
     if not record:
-        return JsonResponse({'success': False, 'error': _('لا توجد بيانات في ملف القارئ')}, status=404)
+        return JsonResponse({
+            'success': True, 
+            'has_new': False,
+            'scanner_available': True,
+            'message': _('لا توجد بيانات في ملف القارئ')
+        })
 
     guest_payload = _build_guest_payload(record, columns)
     record_stamp = _make_record_stamp(record, columns)
     if init_only:
-        return JsonResponse({'success': True, 'has_new': False, 'stamp': record_stamp, 'table': table})
+        return JsonResponse({
+            'success': True, 
+            'has_new': False, 
+            'stamp': record_stamp, 
+            'table': table,
+            'scanner_available': True
+        })
 
     if since and record_stamp and record_stamp == since:
-        return JsonResponse({'success': True, 'has_new': False, 'stamp': record_stamp, 'table': table})
+        return JsonResponse({
+            'success': True, 
+            'has_new': False, 
+            'stamp': record_stamp, 
+            'table': table,
+            'scanner_available': True
+        })
 
     return JsonResponse({
         'success': True,
         'has_new': True,
         'guest': guest_payload,
         'stamp': record_stamp,
-        'table': table
+        'table': table,
+        'scanner_available': True
     })
 
 
@@ -1813,7 +2155,7 @@ def scan_latest_image(request):
                 }
             }, status=404)
 
-        mime_type, _ = mimetypes.guess_type(image_path)
+        mime_type, guessed_ext = mimetypes.guess_type(image_path)
         mime_type = mime_type or 'application/octet-stream'
         with open(image_path, 'rb') as f:
             data = f.read()

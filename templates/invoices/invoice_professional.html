@@ -121,7 +121,14 @@
                             <table class="table table-sm table-borderless">
                                 <tr>
                                     <td width="40%" class="text-muted">{% trans "الاسم | Name" %}</td>
-                                        <td><strong>{% with guest=invoice.reservation.guest %}{% bilingual_attr guest "name" %}{% if guest.tribe %} {{ guest.tribe }}{% endif %}{% endwith %}</strong></td>
+                                        <td>
+                                            <strong>
+                                                {% with guest=invoice.reservation.guest %}{% bilingual_attr guest "name" %}{% endwith %}
+                                                {% if invoice.reservation.guest.tribe %}
+                                                <span class="text-muted small"> {{ invoice.reservation.guest.tribe }}</span>
+                                                {% endif %}
+                                            </strong>
+                                        </td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">{% trans "رقم الهوية | ID Number" %}</td>
@@ -250,21 +257,21 @@
                             <table class="table table-borderless">
                                 <tr>
                                     <td class="text-end"><strong>{% trans "المجموع الفرعي" %}:</strong></td>
-                                    <td class="text-end" width="30%">{{ invoice.subtotal|floatformat:2 }} ر.ع | OMR</td>
+                                    <td class="text-end" width="30%">{{ invoice.subtotal|floatformat:"-3" }} ر.ع | OMR</td>
                                 </tr>
                                 {% if invoice.discount > 0 %}
                                 <tr>
                                     <td class="text-end text-success"><strong>{% trans "الخصم" %}:</strong></td>
-                                    <td class="text-end text-success">- {{ invoice.discount|floatformat:2 }} ر.ع | OMR</td>
+                                    <td class="text-end text-success">- {{ invoice.discount|floatformat:"-3" }} ر.ع | OMR</td>
                                 </tr>
                                 {% endif %}
                                 <tr>
                                     <td class="text-end"><strong>{% trans "الضريبة" %} ({{ invoice.tax_percentage }}%):</strong></td>
-                                    <td class="text-end">{{ invoice.tax_amount|floatformat:2 }} ر.ع | OMR</td>
+                                    <td class="text-end">{{ invoice.tax_amount|floatformat:"-3" }} ر.ع | OMR</td>
                                 </tr>
                                 <tr class="border-top border-2 border-primary">
                                     <td class="text-end"><h5 class="mb-0 text-primary">{% trans "الإجمالي النهائي" %}:</h5></td>
-                                    <td class="text-end"><h4 class="mb-0 text-primary"><strong>{{ invoice.total|floatformat:2 }} ر.ع | OMR</strong></h4></td>
+                                    <td class="text-end"><h4 class="mb-0 text-primary"><strong>{{ invoice.total|floatformat:"-3" }} ر.ع | OMR</strong></h4></td>
                                 </tr>
                             </table>
                         </div>
