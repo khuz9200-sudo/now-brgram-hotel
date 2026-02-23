@@ -74,7 +74,8 @@ class ExpenseForm(forms.ModelForm):
                 'placeholder': 'dd/mm/yyyy'
             }),
             'receipt': forms.FileInput(attrs={
-                'class': 'form-control'
+                'class': 'form-control',
+                'accept': 'image/*,.pdf'
             }),
             'notes': forms.Textarea(attrs={
                 'class': 'form-control',
@@ -93,6 +94,11 @@ class ExpenseForm(forms.ModelForm):
 
         # Keep the model choices and append an extra "Other" option.
         field.choices = list(field.choices) + [('other', _('أخرى / Other'))]
+        
+        # Add help text for receipt field
+        receipt_field = self.fields.get('receipt')
+        if receipt_field:
+            receipt_field.help_text = _('يمكن رفع صور بأي حجم - سيتم ضغطها تلقائياً لـ 300 KB | Upload any size - will be automatically compressed to 300 KB')
 
     def clean(self):
         cleaned_data = super().clean()

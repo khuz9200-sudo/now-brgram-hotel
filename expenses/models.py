@@ -6,6 +6,10 @@ from django.utils.translation import gettext_lazy as _
 from decimal import Decimal
 from django.utils import timezone
 from django.conf import settings
+from .image_compression import ImageCompressor
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class ExpenseCategory(models.Model):
@@ -152,6 +156,50 @@ class Expense(models.Model):
 
     def __str__(self):
         return f"{self.category.name_ar} - {self.amount}"
+    
+    def save(self, *args, **kwargs):
+        """
+        ضغط الصورة تلقائياً عند الحفظ
+        """
+        # ضغط الصورة إذا كانت موجودة
+        if self.receipt and (not self.pk or self._state.adding or 'receipt' in self.get_dirty_fields()):
+            try:
+                compressor = ImageCompressor()
+                compressed_file, original_size, compressed_size, was_compressed = compressor.compress_image(
+                    self.receipt
+                )
+                
+                if compressed_file:
+                    self.receipt = compressed_file
+                    
+                    # تسجيل معلومات الضغط
+                    if was_compressed:
+                        logger.info(
+                            f"✅ Image compressed for expense: "
+                            f"Original: {original_size:.2f}MB → "
+                            f"Compressed: {compressed_size:.2f}MB"
+                        )
+                        
+            except Exception as e:
+                logger.error(f"❌ Error compressing image: {str(e)}")
+                # متابعة بدون الصورة إذا فشل الضغط
+                pass
+        
+        super().save(*args, **kwargs)
+    
+    def get_dirty_fields(self):
+        """الحصول على الحقول المعدلة"""
+        if not self.pk:
+            return set()
+        
+        existing = Expense.objects.filter(pk=self.pk).values()[0]
+        dirty_fields = set()
+        
+        for field in self._meta.fields:
+            if field.name not in existing or str(getattr(self, field.name)) != str(existing.get(field.name)):
+                dirty_fields.add(field.name)
+        
+        return dirty_fields
 
 
 class MunicipalFee(models.Model):

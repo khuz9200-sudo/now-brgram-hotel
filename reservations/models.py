@@ -24,8 +24,8 @@ class Reservation(models.Model):
     BOOKING_TYPE_NIGHT = 'night'
     BOOKING_TYPE_HOURLY_5 = 'hourly_5'
     BOOKING_TYPE_CHOICES = [
-        (BOOKING_TYPE_NIGHT, _('ليلة / Night')),
-        (BOOKING_TYPE_HOURLY_5, _('5 ساعات / 5 Hours')),
+        (BOOKING_TYPE_NIGHT, 'Night'),
+        (BOOKING_TYPE_HOURLY_5, '5 Hours'),
     ]
     
     # Guest and Room
@@ -48,17 +48,17 @@ class Reservation(models.Model):
         max_length=20,
         choices=BOOKING_TYPE_CHOICES,
         default=BOOKING_TYPE_NIGHT,
-        verbose_name=_('نوع الحجز / Booking Type'),
+        verbose_name='Booking Type',
     )
 
     check_in = models.DateTimeField(
-        verbose_name=_('تاريخ ووقت الدخول / Check-in Date & Time')
+        verbose_name='Check-in Date & Time'
     )
 
     check_out = models.DateField(
         null=True,
         blank=True,
-        verbose_name=_('تاريخ الخروج / Check-out Date')
+        verbose_name='Check-out Date'
     )
 
     # For hourly bookings (e.g., 5 hours)
@@ -85,13 +85,13 @@ class Reservation(models.Model):
         max_digits=10,
         decimal_places=2,
         validators=[MinValueValidator(Decimal('0.01'))],
-        verbose_name=_('السعر اليومي / Price per Day')
+        verbose_name='Price per Day'
     )
     
     number_of_guests = models.IntegerField(
         default=1,
         validators=[MinValueValidator(1)],
-        verbose_name=_('عدد النزلاء / Number of Guests')
+        verbose_name='Number of Guests'
     )
     
     discount = models.DecimalField(
@@ -113,14 +113,14 @@ class Reservation(models.Model):
         max_length=20,
         choices=PAYMENT_METHOD_CHOICES,
         default='cash',
-        verbose_name=_('طريقة الدفع / Payment Method')
+        verbose_name='Payment Method'
     )
     
     # Notes
     notes = models.TextField(
         blank=True,
         null=True,
-        verbose_name=_('ملاحظات / Notes')
+        verbose_name='Notes'
     )
 
     id_image_front = models.TextField(

@@ -118,26 +118,42 @@ def reservations_list(request):
     end_date = request.GET.get('end_date')
     search_query = request.GET.get('search')
 
-    # If no filters applied at all, default to current month
+    # If no filters applied at all, default to today
     has_filters = any([start_date, end_date, search_query, payment_method])
     if not has_filters:
         today_date = timezone.localdate()
-        start_date = today_date.replace(day=1).strftime('%Y-%m-%d')
+        start_date = today_date.strftime('%Y-%m-%d')
         end_date = today_date.strftime('%Y-%m-%d')
-        reservations = reservations.filter(check_in__gte=start_date, check_in__lte=end_date)
-    else:
-        if start_date:
-            reservations = reservations.filter(check_in__gte=start_date)
-        if end_date:
-            reservations = reservations.filter(check_in__lte=end_date)
-        if search_query:
-            from django.db.models import Q
-            reservations = reservations.filter(
-                Q(guest__name_ar__icontains=search_query) |
-                Q(guest__name_en__icontains=search_query) |
-                Q(room__room_number__icontains=search_query) |
-                Q(id__icontains=search_query)
-            )
+
+    if start_date or end_date:
+        start_dt = None
+        end_dt = None
+        try:
+            if start_date:
+                start_dt = timezone.make_aware(
+                    datetime.combine(date.fromisoformat(start_date), datetime.min.time())
+                )
+            if end_date:
+                end_dt = timezone.make_aware(
+                    datetime.combine(date.fromisoformat(end_date), datetime.max.time())
+                )
+        except ValueError:
+            start_dt = None
+            end_dt = None
+
+        if start_dt:
+            reservations = reservations.filter(check_in__gte=start_dt)
+        if end_dt:
+            reservations = reservations.filter(check_in__lte=end_dt)
+
+    if search_query:
+        from django.db.models import Q
+        reservations = reservations.filter(
+            Q(guest__name_ar__icontains=search_query) |
+            Q(guest__name_en__icontains=search_query) |
+            Q(room__room_number__icontains=search_query) |
+            Q(id__icontains=search_query)
+        )
 
     if payment_method:
         reservations = reservations.filter(payment_method=payment_method)
@@ -147,6 +163,7 @@ def reservations_list(request):
     paginator = Paginator(reservations, 50)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
+    row_start = page_obj.start_index() if page_obj.paginator.count else 0
 
     context = {
         'reservations': page_obj,
@@ -156,6 +173,7 @@ def reservations_list(request):
         'start_date': start_date,
         'end_date': end_date,
         'search_query': search_query,
+        'row_start': row_start,
     }
 
     return render(request, 'reservations/list.html', context)
@@ -191,7 +209,7 @@ def reservation_detail(request, pk):
 
 @login_required
 def reservation_renew(request, pk):
-    """Renew/extend an active reservation and create a new invoice dated today."""
+    """Renew/extend an active reservation by adding renewal charges to the existing invoice."""
     if not request.user.check_permission('change_reservation'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
@@ -242,59 +260,58 @@ def reservation_renew(request, pk):
                     ),
                 )
 
-                # Default invoice hotel to the latest invoice hotel (if any)
-                last_invoice = reservation.invoices.order_by('-created_at').first()
-                hotel_choice = getattr(last_invoice, 'hotel_choice', None) or 'hotel1'
+                # Get the ORIGINAL/LATEST invoice for this reservation
+                # Instead of creating a new invoice, we'll add to the existing one
+                original_invoice = reservation.invoices.order_by('created_at').first()
+                
+                if not original_invoice:
+                    messages.error(request, _('لا توجد فاتورة للحجز | No invoice found for this reservation'))
+                    return redirect(next_url)
 
-                # Default invoice language to user preference when available
-                language = _get_invoice_language_from_user(request)
+                from invoices.models import InvoiceItem, Payment
 
-                # Create a NEW invoice dated today so it contributes to today's totals
-                invoice_payment_method = (
-                    selected_payment_method
-                    if paid_now == 'yes'
-                    else Invoice.PAYMENT_METHOD_UNPAID
-                )
-                invoice = Invoice.objects.create(
-                    invoice_number='',
-                    reservation=reservation,
-                    payment_method=invoice_payment_method,
-                    invoice_type='daily',
-                    language=language,
-                    hotel_choice=hotel_choice,
-                    invoice_date=today,
-                )
-
-                from invoices.models import InvoiceItem
-
-                InvoiceItem.objects.create(
-                    invoice=invoice,
-                    description_ar='تجديد إقامة',
-                    description_en='Renewal',
+                # Add renewal item to the ORIGINAL invoice (not a new invoice)
+                # Description includes room number for clarity in reports
+                renewal_item = InvoiceItem.objects.create(
+                    invoice=original_invoice,
+                    description_ar=f'تجديد إقامة - الغرفة {reservation.room.room_number} - {days} ليلة إضافية',
+                    description_en=f'Renewal - Room {reservation.room.room_number} - {days} additional night(s)',
                     quantity=days,
                     unit_price=reservation.price_per_day,
                 )
 
-                invoice.calculate_totals()
-                invoice.save(update_fields=['subtotal', 'tax_amount', 'total'])
+                # Recalculate invoice totals (this will include the new item)
+                original_invoice.calculate_totals()
+                
+                # Update payment method if provided and it's different
+                if paid_now == 'yes' and selected_payment_method:
+                    original_invoice.payment_method = selected_payment_method
+                
+                original_invoice.save(update_fields=['subtotal', 'tax_amount', 'total', 'payment_method'])
 
+                # Create payment if paid now
                 if paid_now == 'yes':
-                    from invoices.models import Payment
+                    # Calculate the amount for THIS renewal only (not the full invoice)
+                    renewal_amount = renewal_item.total
+                    
                     Payment.objects.create(
-                        invoice=invoice,
-                        amount=invoice.total,
+                        invoice=original_invoice,
+                        amount=renewal_amount,
                         payment_method=selected_payment_method or 'cash',
                         payment_date=today,
                         created_by=request.user,
-                        note=_("دفع عند التجديد")
+                        note=_(f"دفع تجديد - {days} ليلة إضافية للغرفة {reservation.room.room_number}")
                     )
+                    
+                    # Update invoice payment tracking
+                    original_invoice.update_payment_status()
 
             if paid_now == 'yes':
-                messages.success(request, _('تم التجديد وإضافة دفعة اليوم بنجاح | Renewed and added today\'s payment'))
+                messages.success(request, _('تم التجديد وإضافة مبلغ الليالي الإضافية إلى الحساب بنجاح | Renewed and added charges to account'))
             else:
                 messages.warning(request, _('تم التجديد لكن لم يتم الدفع الآن (غير مدفوع) | Renewed but not paid now (unpaid)'))
 
-            auto_print_url = reverse('invoices:auto_print', kwargs={'pk': invoice.pk})
+            auto_print_url = reverse('invoices:auto_print', kwargs={'pk': original_invoice.pk})
             if next_url:
                 return redirect(f"{auto_print_url}?{urlencode({'next': next_url})}")
             return redirect(auto_print_url)
@@ -547,6 +564,9 @@ def reservation_create(request):
 
                     # Create reservation
                     reservation = form.save(commit=False)
+                    # Keep check_out empty until manual checkout by staff.
+                    if reservation.booking_type != Reservation.BOOKING_TYPE_HOURLY_5:
+                        reservation.check_out = None
                     reservation.id_image_front = form.cleaned_data.get('id_image_front') or ''
                     reservation.id_image_back = form.cleaned_data.get('id_image_back') or ''
                     if guest.id_type == 'passport':

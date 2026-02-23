@@ -15,7 +15,7 @@ class ReservationForm(forms.ModelForm):
     """
     # Guest Information Fields
     guest_name_ar = forms.CharField(
-        label=_('الاسم | Name'),
+        label='Name',
         max_length=200,
         required=False,
         widget=forms.TextInput(attrs={
@@ -38,18 +38,18 @@ class ReservationForm(forms.ModelForm):
     )
 
     guest_tribe = forms.CharField(
-        label=_('القبيلة | Last Name'),
+        label='Last Name',
         max_length=100,
         required=False,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': _('القبيلة'),
+            'placeholder': 'Last Name',
             'id': 'id_guest_tribe'
         })
     )
 
     guest_phone = forms.CharField(
-        label=_('رقم الهاتف | Phone Number'),
+        label='Phone Number',
         max_length=20,
         required=True,
         widget=forms.TextInput(attrs={
@@ -60,18 +60,18 @@ class ReservationForm(forms.ModelForm):
     )
 
     guest_id_type = forms.ChoiceField(
-        label=_('نوع الهوية | ID Type'),
+        label='ID Type',
         required=False,
         choices=[
-            ('national_id', 'بطاقة الهوية | National ID'),
-            ('passport', 'جواز سفر | Passport'),
-            ('residence', 'بطاقة الإقامة | Residence Card'),
+            ('national_id', 'National ID'),
+            ('passport', 'Passport'),
+            ('residence', 'Residence Card'),
         ],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
 
     guest_id_number = forms.CharField(
-        label=_('رقم الهوية | ID Number'),
+        label='ID Number',
         max_length=50,
         required=False,
         widget=forms.TextInput(attrs={
@@ -82,7 +82,7 @@ class ReservationForm(forms.ModelForm):
     )
 
     guest_date_of_birth = forms.DateField(
-        label=_('تاريخ الميلاد | Date of Birth'),
+        label='Date of Birth',
         required=False,
         input_formats=['%d/%m/%Y', '%Y-%m-%d'],
         widget=forms.DateInput(format='%d/%m/%Y', attrs={
@@ -94,7 +94,7 @@ class ReservationForm(forms.ModelForm):
     )
 
     guest_id_issue_date = forms.DateField(
-        label=_('تاريخ الإصدار | Issue Date'),
+        label='Issue Date',
         required=False,
         input_formats=['%d/%m/%Y', '%Y-%m-%d'],
         widget=forms.DateInput(format='%d/%m/%Y', attrs={
@@ -106,7 +106,7 @@ class ReservationForm(forms.ModelForm):
     )
 
     guest_id_expiry_date = forms.DateField(
-        label=_('تاريخ الانتهاء | Expiry Date'),
+        label='Expiry Date',
         required=False,
         input_formats=['%d/%m/%Y', '%Y-%m-%d'],
         widget=forms.DateInput(format='%d/%m/%Y', attrs={
@@ -118,9 +118,9 @@ class ReservationForm(forms.ModelForm):
     )
 
     guest_nationality = forms.ChoiceField(
-        label=_('الجنسية | Nationality'),
+        label='Nationality',
         required=False,
-        choices=[('', '--- اختر الجنسية | Select Nationality ---')] + Guest.NATIONALITY_CHOICES,
+        choices=[('', '--- Select Nationality ---')] + Guest.NATIONALITY_CHOICES,
         widget=forms.Select(attrs={
             'class': 'form-select'
         })
@@ -133,18 +133,18 @@ class ReservationForm(forms.ModelForm):
     )
 
     invoice_hotel_choice = forms.ChoiceField(
-        label=_('الفندق للفاتورة | Invoice Hotel'),
+        label='Invoice Hotel',
         required=True,
         choices=[
-            ('', _('--- اختر الفندق | Select Hotel ---')),
-            ('hotel1', _('Hotel 1')),
-            ('hotel2', _('Hotel 2')),
+            ('', '--- Select Hotel ---'),
+            ('hotel1', 'Hotel 1'),
+            ('hotel2', 'Hotel 2'),
         ],
         widget=forms.Select(attrs={'class': 'form-select', 'required': 'required'})
     )
 
     check_in = forms.DateTimeField(
-        label=_('تاريخ ووقت الدخول | Check-in Date & Time'),
+        label='Check-in Date & Time',
         input_formats=['%d/%m/%Y %H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M'],
         widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={
             'class': 'form-control',
@@ -158,7 +158,7 @@ class ReservationForm(forms.ModelForm):
         fields = [
             'room', 'booking_type', 'check_in', 'check_out',
             'number_of_guests', 'price_per_day',
-            'payment_method', 'notes',
+            'payment_method',
             'id_image_front', 'id_image_back'
         ]
         widgets = {
@@ -191,11 +191,6 @@ class ReservationForm(forms.ModelForm):
             'payment_method': forms.Select(attrs={
                 'class': 'form-select'
             }),
-            'notes': forms.Textarea(attrs={
-                'class': 'form-control',
-                'rows': 3,
-                'placeholder': _('ملاحظات إضافية')
-            }),
             'id_image_front': forms.HiddenInput(),
             'id_image_back': forms.HiddenInput(),
         }
@@ -213,7 +208,7 @@ class ReservationForm(forms.ModelForm):
 
             choices = list(pm_field.choices)
             if not choices or choices[0][0] != '':
-                pm_field.choices = [('', _('اختر طريقة الدفع | Choose payment method'))] + choices
+                pm_field.choices = [('', '')] + choices
 
             # On create (new instance + GET), don't preselect the model default.
             if not getattr(self.instance, 'pk', None) and not self.is_bound:

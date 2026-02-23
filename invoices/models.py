@@ -104,6 +104,7 @@ class Invoice(models.Model):
     # Dates
     invoice_date = models.DateField(
         default=timezone.now,
+        db_index=True,  # PERFORMANCE: Add index for fast date filtering
         verbose_name=_('تاريخ الفاتورة / Invoice Date')
     )
     
@@ -187,6 +188,11 @@ class Invoice(models.Model):
         verbose_name = _('فاتورة / Invoice')
         verbose_name_plural = _('الفواتير / Invoices')
         ordering = ['-invoice_date', '-created_at']
+        # PERFORMANCE: Add indexes for faster filtering
+        indexes = [
+            models.Index(fields=['-invoice_date', '-invoice_number'], name='idx_invoices_date_num'),
+            models.Index(fields=['invoice_date'], name='idx_invoices_date'),
+        ]
     
     def __str__(self):
         return f"{self.invoice_number} - {self.reservation.guest.name_ar}"

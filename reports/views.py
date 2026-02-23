@@ -381,14 +381,18 @@ def daily_closing_report(request):
     # Filter Data
     invoices = Invoice.objects.filter(invoice_date__range=[start_date, end_date]).select_related('reservation', 'reservation__guest').order_by('-id')
     expenses = Expense.objects.filter(expense_date__range=[start_date, end_date]).order_by('-id')
+    
+    # Get payments for the date range (for accurate revenue including renewals)
+    payments = Payment.objects.filter(
+        payment_date__range=[start_date, end_date]
+    ).select_related('invoice', 'invoice__reservation', 'invoice__reservation__guest', 'invoice__reservation__room')
 
-    # Revenue breakdown
-    total_revenue = invoices.aggregate(Sum('total'))['total__sum'] or Decimal('0.00')
+    # Revenue breakdown - Based on ACTUAL PAYMENTS for accuracy
+    total_revenue = payments.aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
 
-    cash_revenue = invoices.filter(payment_method='cash').aggregate(Sum('total'))['total__sum'] or Decimal('0.00')
-    visa_revenue = invoices.filter(payment_method='visa').aggregate(Sum('total'))['total__sum'] or Decimal('0.00')
-    bank_revenue = invoices.filter(payment_method='bank_transfer').aggregate(Sum('total'))['total__sum'] or Decimal('0.00')
-    unpaid_revenue = invoices.filter(payment_method='unpaid').aggregate(Sum('total'))['total__sum'] or Decimal('0.00')
+    cash_revenue = payments.filter(payment_method='cash').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+    visa_revenue = payments.filter(payment_method='visa').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+    bank_revenue = payments.filter(payment_method='bank_transfer').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
 
     # Expenses breakdown
     total_expenses = expenses.aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
@@ -401,12 +405,12 @@ def daily_closing_report(request):
         'start_date': start_date,
         'end_date': end_date,
         'invoices': invoices,
+        'payments': payments,
         'expenses': expenses,
         'total_revenue': total_revenue,
         'cash_revenue': cash_revenue,
         'visa_revenue': visa_revenue,
         'bank_revenue': bank_revenue,
-        'unpaid_revenue': unpaid_revenue,
         'total_expenses': total_expenses,
         'cash_expenses': cash_expenses,
         'net_cash_box': net_cash_box,

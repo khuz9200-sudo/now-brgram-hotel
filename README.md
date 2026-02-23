@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🏨 نظام إدارة فندق برجرام | Brgram Hotel Management System
 
 نظام إدارة فندق متكامل يعمل على الويب باستخدام Django مع دعم كامل للغتين العربية والإنجليزية.
@@ -199,3 +200,7 @@ gunicorn hotel_management.wsgi:application --bind 0.0.0.0:8000
 
 للدعم الفني، يرجى التواصل مع فريق التطوير.
 
+=======
+# now-brgram-hotel
+Hotel
+>>>>>>> 9a810ac672cc2b6064e990eec6da9b3b1fca0cb6

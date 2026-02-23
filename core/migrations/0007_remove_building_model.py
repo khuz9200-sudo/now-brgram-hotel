@@ -10,6 +10,10 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RunSQL(
+            sql="DROP INDEX core_room_building_room_number_uniq ON core_room",
+            reverse_sql=migrations.RunSQL.noop
+        ),
         migrations.AlterModelOptions(
             name='room',
             options={'ordering': ['room_number'], 'verbose_name': 'غرفة / Room', 'verbose_name_plural': 'الغرف / Rooms'},

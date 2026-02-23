@@ -37,11 +37,11 @@ class QuickBookingForm(forms.Form):
     )
     
     guest_id_type = forms.ChoiceField(
-        label=_('نوع الهوية | ID Type'),
+        label='ID Type',
         choices=[
-            ('national_id', 'بطاقة الهوية | National ID'),
-            ('passport', 'جواز سفر | Passport'),
-            ('residence', 'بطاقة الإقامة | Residence Card'),
+            ('national_id', 'National ID'),
+            ('passport', 'Passport'),
+            ('residence', 'Residence Card'),
         ],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
@@ -58,9 +58,9 @@ class QuickBookingForm(forms.Form):
     )
     
     guest_nationality = forms.ChoiceField(
-        label=_('الجنسية'),
+        label='Nationality',
         required=False,
-        choices=[('', '--- اختر الجنسية | Select Nationality ---')] + Guest.NATIONALITY_CHOICES,
+        choices=[('', '--- Select Nationality ---')] + Guest.NATIONALITY_CHOICES,
         widget=forms.Select(attrs={
             'class': 'form-select'
         })

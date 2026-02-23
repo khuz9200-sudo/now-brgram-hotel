@@ -9,6 +9,7 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.urls import reverse
 from django.core.paginator import Paginator
+from django.utils import timezone
 from .models import Guest
 from .forms import GuestForm
 
@@ -23,8 +24,23 @@ def guests_list(request):
         return redirect('core:dashboard')
 
     search_query = request.GET.get('search', '')
+    show_active_only = request.GET.get('show_active', 'false').lower() == 'true'
 
+    local_now = timezone.localtime(timezone.now())
+    local_today = local_now.date()
+
+    # Start with all guests
     guests = Guest.objects.all()
+
+    # If user specifically wants to show only active guests, apply filter
+    if show_active_only:
+        guests = guests.filter(
+            reservations__actual_check_out__isnull=True,
+            reservations__check_in__lte=local_now,
+        ).filter(
+            Q(reservations__check_out__isnull=True) |
+            Q(reservations__check_out__gte=local_today)
+        ).distinct()
 
     if search_query:
         guests = guests.filter(

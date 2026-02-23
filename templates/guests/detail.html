@@ -154,7 +154,13 @@
                                         {% endfor %}
                                     </td>
                                     <td>{{ reservation.check_in|date:"Y-m-d" }}</td>
-                                    <td>{{ reservation.check_out|date:"Y-m-d" }}</td>
+                                    <td>
+                                        {% if reservation.actual_check_out %}
+                                            {{ reservation.actual_check_out|date:"Y-m-d H:i" }}
+                                        {% else %}
+                                            <span class="badge bg-success">موجود | Active</span>
+                                        {% endif %}
+                                    </td>
                                     <td>{{ reservation.duration_days }} {% trans "يوم" %}</td>
                                     <td>
                                         <span class="badge bg-info">

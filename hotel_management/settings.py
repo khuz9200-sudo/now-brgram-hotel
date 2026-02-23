@@ -90,56 +90,22 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'hotel_management.wsgi.application'
 
-import dj_database_url
-
-# Database Configuration
-# Uses DATABASE_URL environment variable (Render sets this automatically)
-# Falls back to local MySQL for development
+# Database - MySQL Configuration
 DATABASES = {
-    'default': dj_database_url.config(
-        default='mysql://root:@127.0.0.1:3306/hotel_db',
-        conn_max_age=600,
-        ssl_require=False  # Set to True for production if using Postgres externally, Render internal is usually fine
-    )
-}
-
-# Ensure engine is correct for local MySQL fallback if URL scheme is mysql
-if DATABASES['default']['ENGINE'] == 'django.db.backends.mysql':
-    DATABASES['default']['OPTIONS'] = {
-        'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
-        'charset': 'utf8mb4',
+    'default': {
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': 'hotel_db',
+        'USER': 'root',
+        'PASSWORD': '',
+        'HOST': '127.0.0.1',
+        'PORT': '3306',
+        'OPTIONS': {
+            'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+            'charset': 'utf8mb4',
+        },
+        'CONN_MAX_AGE': 60,
     }
-
-
-# Previous fallback (SQLite) - keep for emergencies/debugging
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
-
-
-# Old Configurations (Commented out)
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',
-#         'NAME': 'hotel_management',
-#         'USER': 'postgres',
-#         'PASSWORD': '',
-#         'HOST': '127.0.0.1',
-#         'PORT': '5432',
-#         'CONN_MAX_AGE': 300,
-#     }
-# }
-
-# Old SQLite config (kept for reference)
-# import dj_database_url
-# db_from_env = dj_database_url.config(
-#     default=f'sqlite:///{BASE_DIR / "db.sqlite3"}',
-#     conn_max_age=600
-# )
-# DATABASES['default'] = db_from_env
+}
 
 # Custom User Model
 AUTH_USER_MODEL = 'accounts.User'

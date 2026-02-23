@@ -28,6 +28,9 @@ COLORS = {
     "border": "#404040"         # Borders
 }
 
+PUBLIC_PORT = 8000
+INTERNAL_PORT = 8000
+
 class ModernHotelLauncher(ctk.CTk):
     def __init__(self):
         super().__init__()
@@ -189,7 +192,7 @@ class ModernHotelLauncher(ctk.CTk):
 
     def update_status_loop(self):
         mysql_online = self.check_port(3306)
-        django_online = self.check_port(8000)
+        django_online = self.check_port(INTERNAL_PORT)
 
         # Update UI: MySQL
         if mysql_online:
@@ -217,6 +220,31 @@ class ModernHotelLauncher(ctk.CTk):
 
         self.after(2000, self.update_status_loop)
 
+    def _stream_process_output(self, proc, label):
+        try:
+            for line in iter(proc.stdout.readline, ''):
+                if not line:
+                    break
+                self.log(f"{label}: {line.rstrip()}")
+        except Exception as e:
+            self.log(f"{label} output error: {e}")
+        finally:
+            try:
+                if proc.stdout:
+                    proc.stdout.close()
+            except Exception:
+                pass
+
+    def _watch_process_exit(self, proc, label):
+        try:
+            exit_code = proc.wait()
+            self.log(f"{label} exited with code {exit_code}")
+        except Exception as e:
+            self.log(f"{label} exit watch error: {e}")
+        finally:
+            if label == "Django":
+                self.server_process = None
+
     def start_system(self):
         threading.Thread(target=self._start_sequence, daemon=True).start()
 
@@ -242,19 +270,19 @@ class ModernHotelLauncher(ctk.CTk):
                 self.log(f"MySQL Error: {e}")
         
         # 2. Start Django
-        if not self.check_port(8000):
+        if not self.check_port(INTERNAL_PORT):
             self.log("Starting Django Server...")
             
-            # Cleanup port 8000
+            # Cleanup internal port
             for proc in psutil.process_iter(['pid', 'name']):
                 try:
                     for conn in proc.connections(kind='inet'):
-                        if conn.laddr.port == 8000: proc.terminate()
+                        if conn.laddr.port == INTERNAL_PORT: proc.terminate()
                 except: pass
 
             script = "run_waitress.py" if os.path.exists(os.path.join(self.base_dir, "run_waitress.py")) else "manage.py"
             args = [self.venv_python, os.path.join(self.base_dir, script)]
-            if script == "manage.py": args += ["runserver", "0.0.0.0:8000", "--noreload"]
+            if script == "manage.py": args += ["runserver", f"0.0.0.0:{INTERNAL_PORT}", "--noreload"]
 
             try:
                 startupinfo = subprocess.STARTUPINFO()
@@ -263,9 +291,21 @@ class ModernHotelLauncher(ctk.CTk):
                     args, 
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     creationflags=subprocess.CREATE_NO_WINDOW,
-                    startupinfo=startupinfo
+                    startupinfo=startupinfo,
+                    text=True,
+                    bufsize=1
                 )
                 self.log(f"Server backend ({script}) launched.")
+                threading.Thread(
+                    target=self._stream_process_output,
+                    args=(self.server_process, "Django"),
+                    daemon=True
+                ).start()
+                threading.Thread(
+                    target=self._watch_process_exit,
+                    args=(self.server_process, "Django"),
+                    daemon=True
+                ).start()
             except Exception as e:
                 self.log(f"Server Error: {e}")
 
@@ -281,19 +321,19 @@ class ModernHotelLauncher(ctk.CTk):
             except:
                 pass
         
-        # Stop Django (Method 2: Force Kill Port 8000)
+        # Stop Django (Method 2: Force Kill Internal Port)
         killed_any = False
         for proc in psutil.process_iter(['pid', 'name']):
             try:
                 for conn in proc.connections(kind='inet'):
-                    if conn.laddr.port == 8000:
+                    if conn.laddr.port == INTERNAL_PORT:
                         proc.terminate()
                         killed_any = True
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
                 pass
         
         if killed_any:
-            self.log("Django Server Stopped (Port 8000).")
+            self.log(f"Django Server Stopped (Port {INTERNAL_PORT}).")
 
         # Try to kill mysqld
         if self.check_port(3306):
@@ -301,7 +341,7 @@ class ModernHotelLauncher(ctk.CTk):
              self.log("MySQL Stopped.")
 
     def open_browser(self):
-        webbrowser.open("http://127.0.0.1:8000")
+        webbrowser.open(f"http://127.0.0.1:{PUBLIC_PORT}")
 
     def minimize_to_tray(self):
         self.withdraw()

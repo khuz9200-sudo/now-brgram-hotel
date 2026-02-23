@@ -1,7 +1,14 @@
 {% extends 'base.html' %}
-{% load i18n bilingual_tags %}
+{% load i18n bilingual_tags static %}
 
 {% block title %}{% trans "المصاريف | Expenses" %} - {{ block.super }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .receipt-badge { cursor: pointer; transition: all 0.3s ease; }
+    .receipt-badge:hover { transform: scale(1.1); }
+</style>
+{% endblock %}
 
 {% block content %}
 <div class="container-fluid">
@@ -33,15 +40,15 @@
                 <div class="card-body">
                     <form method="get" class="row g-2 align-items-end mb-3 no-print">
                         <div class="col-12 col-md-4">
-                            <label class="form-label mb-1">{% trans "من" %}</label>
+                            <label class="form-label mb-1">{% trans "من | From" %}</label>
                             <input type="date" name="start_date" value="{{ start_date }}" class="form-control">
                         </div>
                         <div class="col-12 col-md-4">
-                            <label class="form-label mb-1">{% trans "إلى" %}</label>
+                            <label class="form-label mb-1">{% trans "إلى | To" %}</label>
                             <input type="date" name="end_date" value="{{ end_date }}" class="form-control">
                         </div>
                         <div class="col-12 col-md-4">
-                            <button type="submit" class="btn btn-primary w-100">{% trans "بحث" %}</button>
+                            <button type="submit" class="btn btn-primary w-100">{% trans "بحث | Search" %}</button>
                         </div>
                     </form>
                     <div class="table-responsive">
@@ -49,12 +56,13 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>#</th>
-                                    <th>{% trans "الفئة" %}</th>
-                                    <th>{% trans "الوصف" %}</th>
+                                    <th>{% trans "الفئة | Category" %}</th>
+                                    <th>{% trans "الوصف | Description" %}</th>
                                     <th>{% trans "المبلغ | Amount" %}</th>
                                     <th>{% trans "طريقة الدفع | Payment Method" %}</th>
                                     <th>{% trans "التاريخ | Date" %}</th>
                                     <th>{% trans "أنشئ بواسطة | Created By" %}</th>
+                                    <th>{% trans "الفاتورة | Receipt" %}</th>
                                     <th>{% trans "الإجراءات | Actions" %}</th>
                                 </tr>
                             </thead>
@@ -78,6 +86,17 @@
                                     <td>{{ expense.expense_date|date:"Y-m-d" }}</td>
                                     <td>{{ expense.created_by.get_full_name|default:expense.created_by.username }}</td>
                                     <td>
+                                        {% if expense.receipt %}
+                                            <a href="{{ expense.receipt.url }}" target="_blank" class="btn btn-sm btn-info" title="{% trans 'عرض الفاتورة | View Receipt' %}" data-bs-toggle="tooltip">
+                                                <i class="fas fa-image"></i>
+                                            </a>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary">
+                                                <i class="fas fa-ban me-1"></i>{% trans "لا توجد | Not Found" %}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
                                         <div class="btn-group" role="group">
                                             {% if request.user.has_permission.change_expense %}
                                             <a href="{% url 'expenses:edit' expense.pk %}" class="btn btn-sm btn-warning" title="{% trans 'تعديل | Edit' %}">
@@ -95,7 +114,7 @@
                                 </tr>
                                 {% empty %}
                                 <tr>
-                                    <td colspan="8" class="text-center">
+                                    <td colspan="9" class="text-center">
                                             <div class="alert alert-info mb-0">
                                             <i class="fas fa-info-circle me-2"></i>
                                             {% trans "لا توجد مصاريف | No expenses" %}
@@ -124,5 +143,10 @@
         </div>
     </div>
 </div>
+
+{% block extra_js %}
+<script src="{% static 'js/expense-receipts.js' %}"></script>
+{% endblock %}
+
 {% endblock %}
 

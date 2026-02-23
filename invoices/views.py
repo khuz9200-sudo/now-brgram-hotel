@@ -60,24 +60,32 @@ def _get_safe_next_url(request, default=None):
 @login_required
 def invoices_list(request):
     """
-    List all invoices
+    List all invoices with optimized queries
+    Performance fix: Added database indexes and lazy-loading of related objects
     """
     if not request.user.check_permission('view_invoice'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
+    # PERFORMANCE: Use only necessary select_related + prefetch with Count
+    from django.db.models import Prefetch, Count
+    
+    # Prefetch edit_logs with count annotation to avoid N+1 queries
     invoices = Invoice.objects.select_related(
         'reservation', 'reservation__guest', 'reservation__room'
-    ).prefetch_related('edit_logs').order_by('-invoice_date')
+    ).annotate(
+        edit_logs_count=Count('edit_logs')  # Avoid N+1 queries in template
+    ).order_by('-invoice_date', '-invoice_number')
 
     invoice_number = request.GET.get('invoice_number', '').strip()
     id_number = request.GET.get('id_number', '').strip()
     date_str = request.GET.get('date', '').strip()
     start_date = request.GET.get('start_date', '').strip()
     end_date = request.GET.get('end_date', '').strip()
+    hotel = request.GET.get('hotel', '').strip()
     
     # Check if any explicit filter is applied
-    has_filters = any([invoice_number, id_number, date_str, start_date, end_date])
+    has_filters = any([invoice_number, id_number, date_str, start_date, end_date, hotel])
     
     # If not filtering, default to current month
     if not has_filters:
@@ -85,7 +93,22 @@ def invoices_list(request):
         start_date = today.replace(day=1).strftime('%Y-%m-%d')
         end_date = today.strftime('%Y-%m-%d')
         invoices = invoices.filter(invoice_date__gte=start_date, invoice_date__lte=end_date)
-    else:            
+    else:
+        # Filter by hotel based on room number prefix
+        # Hotel 1: rooms 1-5xx, Hotel 2: rooms 6-9xx, 0xx
+        if hotel == 'hotel1':
+            from django.db.models import Q
+            room_filter = Q()
+            for prefix in ['1', '2', '3', '4', '5']:
+                room_filter |= Q(reservation__room__room_number__istartswith=prefix)
+            invoices = invoices.filter(room_filter)
+        elif hotel == 'hotel2':
+            from django.db.models import Q
+            room_filter = Q()
+            for prefix in ['6', '7', '8', '9', '0']:
+                room_filter |= Q(reservation__room__room_number__istartswith=prefix)
+            invoices = invoices.filter(room_filter)
+            
         if invoice_number:
             invoices = invoices.filter(invoice_number__icontains=invoice_number)
             
@@ -110,8 +133,6 @@ def invoices_list(request):
             except (TypeError, ValueError):
                 pass
 
-    invoices = invoices.order_by('-invoice_date', '-invoice_number')
-
     paginator = Paginator(invoices, 50)  # Show 50 invoices per page
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
@@ -123,6 +144,7 @@ def invoices_list(request):
         'filter_date': date_str,
         'filter_start_date': start_date,
         'filter_end_date': end_date,
+        'filter_hotel': hotel,
         'is_paginated': True,
         'page_obj': page_obj,
     }
@@ -133,22 +155,25 @@ def invoices_list(request):
 @login_required
 def invoice_detail(request, pk):
     """
-    Invoice detail view
+    Invoice detail view - with optimized queries
     """
     if not request.user.check_permission('view_invoice'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
     invoice = get_object_or_404(
-        Invoice.objects.select_related('reservation', 'reservation__guest').prefetch_related('edit_logs'),
+        Invoice.objects.select_related('reservation', 'reservation__guest'),
         pk=pk
     )
 
     _recalculate_invoice_totals(invoice)
 
+    # Load edit logs separately (only 20 most recent)
+    edit_logs = invoice.edit_logs.all()[:20]
+
     context = {
         'invoice': invoice,
-        'edit_logs': invoice.edit_logs.all(),
+        'edit_logs': edit_logs,
     }
 
     return render(request, 'invoices/detail.html', context)
@@ -158,12 +183,13 @@ from .models import Invoice, InvoiceEditLog, Payment
 
 @login_required
 def invoice_settle(request, pk):
-    """Settle an unpaid invoice (superuser only) - Supports partial payments."""
+    """Settle an unpaid invoice (superuser only) - Supports partial payments - Optimized."""
 
     if not request.user.check_permission('change_invoice'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
+    # PERFORMANCE: Only load necessary related objects
     invoice = get_object_or_404(
         Invoice.objects.select_related('reservation', 'reservation__guest', 'reservation__room'),
         pk=pk,
@@ -259,18 +285,19 @@ def invoice_settle(request, pk):
 @login_required
 def invoice_professional(request, pk):
     """
-    Professional invoice view with all details
+    Professional invoice view with all details - optimized
     """
     if not request.user.check_permission('view_invoice'):
         messages.error(request, _('ليس لديك صلاحية للوصول إلى هذه الصفحة'))
         return redirect('core:dashboard')
 
+    # PERFORMANCE: Only load necessary related objects
     invoice = get_object_or_404(
         Invoice.objects.select_related(
             'reservation',
             'reservation__guest',
             'reservation__room',
-                    ).prefetch_related('items'),
+        ).prefetch_related('items'),
         pk=pk
     )
 
@@ -480,7 +507,12 @@ def invoice_pdf_old(request, pk):
             elements.append(Paragraph('Reservation Information', heading_style))
 
         check_out_dt = invoice.reservation.actual_check_out
-        check_out_label = check_out_dt.strftime('%d/%m/%Y %H:%M') if check_out_dt else invoice.reservation.check_out.strftime('%d/%m/%Y')
+        if check_out_dt:
+            check_out_label = check_out_dt.strftime('%d/%m/%Y %H:%M')
+        elif invoice.reservation.check_out:
+            check_out_label = invoice.reservation.check_out.strftime('%d/%m/%Y')
+        else:
+            check_out_label = '-'
         reservation_data = [
             [_('رقم الغرفة:'), invoice.reservation.room.room_number],
             [_('نوع الغرفة:'), invoice.reservation.room.get_room_type_display()],

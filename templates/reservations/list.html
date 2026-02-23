@@ -81,38 +81,37 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>#</th>
-                                    <th>{% trans "رقم الفاتورة | Invoice Number" %}</th>
-                                    <th>{% trans "النزيل | Guest" %}</th>
-                                    <th>{% trans "الغرفة | Room" %}</th>
-                                    <th>{% trans "تاريخ الدخول | Check-in" %}</th>
-                                    <th>{% trans "تاريخ الخروج | Check-out" %}</th>
-                                    <th>{% trans "المدة | Duration" %}</th>
-                                    <th>{% trans "طريقة الدفع | Payment Method" %}</th>
-                                    <th>{% trans "تم التعديل" %}</th>
-                                    <th>{% trans "الإجمالي | Total" %}</th>
-                                    <th>{% trans "الإجراءات | Actions" %}</th>
+                                    <th>Invoice Number</th>
+                                    <th>Guest</th>
+                                    <th>Room</th>
+                                    <th>Check-in</th>
+                                    <th>Check-out</th>
+                                    <th>Duration</th>
+                                    <th>Modified</th>
+                                    <th>Total</th>
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
 	                                {% for reservation in reservations %}
 	                                {% with invoice=reservation.invoices.all|first %}
 	                                <tr class="{% if reservation.has_unpaid_invoices %}unpaid-row{% endif %} {% if invoice and invoice.edit_logs.count %}modified-invoice-row{% elif reservation.edit_logs.all|length %}table-warning{% endif %}">
-                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ row_start|add:forloop.counter0 }}</td>
                                     <td class="invoice-cell">
                                         <span class="inline-badges">
                                         {% if invoice %}
                                                 <span class="invoice-badge">{{ invoice.invoice_number }}</span>
 	                                            {% if reservation.has_unpaid_invoices %}
-                                                    <span class="badge unpaid-badge ms-2">{% trans "غير مدفوع" %}</span>
+                                                    <span class="badge unpaid-badge ms-2">Unpaid</span>
 	                                                {% if user.is_superuser and reservation.unpaid_today_invoice_id %}
-	                                                    <a href="{% url 'invoices:settle' reservation.unpaid_today_invoice_id %}?next={% url 'reservations:list' %}" class="btn btn-sm btn-success ms-2 py-0 px-2" title="دفع">
-	                                                        دفع
+	                                                    <a href="{% url 'invoices:settle' reservation.unpaid_today_invoice_id %}?next={% url 'reservations:list' %}" class="btn btn-sm btn-success ms-2 py-0 px-2" title="Pay">
+	                                                        Pay
 	                                                    </a>
 	                                                {% endif %}
 	                                            {% else %}
-                                                    <span class="badge bg-info ms-2">{{ invoice.get_payment_method_display }}</span>
+                                                    <span style="color: #1a1a1a; font-weight: 600;">{{ invoice.get_payment_method_display }}</span>
 	                                                {% if invoice.settled_from_unpaid %}
-                                                        <span class="badge bg-success ms-1">مدفوع أجل</span>
+                                                        (Settled from unpaid)
 	                                                {% endif %}
 	                                            {% endif %}
                                         {% else %}
@@ -122,34 +121,32 @@
                                     </td>
                                     <td class="guest-col">
                                         <strong>{% bilingual_attr reservation.guest "name" %}</strong>
-                                        <small class="text-muted ms-2"><i class="fas fa-phone me-1"></i>{{ reservation.guest.phone }}</small>
-                                        <small class="text-muted ms-2"><i class="fas fa-id-card me-1"></i>{{ reservation.guest.id_number }}</small>
+                                        <small class="text-muted">{{ reservation.guest.phone }}</small>
+                                        <small class="text-muted">{{ reservation.guest.id_number }}</small>
                                     </td>
                                     <td>
-                                        <span class="badge room-badge bg-info">{{ reservation.room.room_number }}</span>
+                                        {{ reservation.room.room_number }}
                                     </td>
                                     <td>
                                         {{ reservation.check_in|date:"Y-m-d" }}
                                         <span class="text-muted ms-2">{{ reservation.check_in|date:"H:i" }}</span>
                                     </td>
                                     <td>
-                                        {{ reservation.check_out|date:"Y-m-d" }}{% if reservation.actual_check_out %}
+                                        {% if reservation.actual_check_out %}
+                                            {{ reservation.actual_check_out|date:"Y-m-d" }}
                                             <span class="text-muted ms-2">{{ reservation.actual_check_out|date:"H:i" }}</span>
+                                        {% else %}
+                                            <span class="badge bg-success">موجود | Active</span>
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <span class="badge bg-secondary">{{ reservation.duration_days }} {% trans "يوم" %}</span>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-info">
-                                            {{ reservation.get_payment_method_display }}
-                                        </span>
+                                        {{ reservation.duration_days }} {% trans "يوم" %}
                                     </td>
                                     <td>
                                         {% if reservation.edit_logs.all|length %}
-                                            <span class="badge bg-warning text-dark">{% trans "نعم" %}</span>
+                                            {% trans "نعم" %}
                                         {% else %}
-                                            <span class="badge bg-secondary">{% trans "لا" %}</span>
+                                            {% trans "لا" %}
                                         {% endif %}
                                     </td>
                                     <td>
@@ -158,19 +155,13 @@
                                     <td class="actions-col">
                                         <div class="btn-group" role="group">
                                             {% if request.user.has_permission.view_reservation %}
-                                            <a href="{% url 'reservations:detail' reservation.pk %}" class="btn btn-sm btn-info" title="{% trans 'عرض التفاصيل' %}">
-                                                <i class="fas fa-eye"></i>
-                                            </a>
+                                            <a href="{% url 'reservations:detail' reservation.pk %}" class="btn btn-sm btn-info" title="{% trans 'عرض التفاصيل' %}">View</a>
                                             {% endif %}
                                             {% if request.user.has_permission.change_reservation %}
-                                            <a href="{% url 'reservations:edit' reservation.pk %}" class="btn btn-sm btn-warning" title="{% trans 'تعديل' %}">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
+                                            <a href="{% url 'reservations:edit' reservation.pk %}" class="btn btn-sm btn-warning" title="{% trans 'تعديل' %}">Edit</a>
                                             {% endif %}
                                             {% if invoice and request.user.has_permission.view_invoice %}
-								<a href="{% url 'invoices:auto_print' invoice.pk %}?next={% url 'reservations:list' %}" class="btn btn-sm btn-success" target="_blank" title="{% trans 'طباعة الفاتورة' %}">
-                                                    <i class="fas fa-print"></i>
-                                                </a>
+                                            <a href="{% url 'invoices:auto_print' invoice.pk %}?next={% url 'reservations:list' %}" class="btn btn-sm btn-success" target="_blank" title="{% trans 'طباعة الفاتورة' %}">Print</a>
                                             {% endif %}
                                         </div>
                                     </td>
@@ -198,15 +189,28 @@
 {% endblock %}
 
 <style>
+    .reservations-table {
+        table-layout: fixed;
+    }
+
+    .reservations-table tbody tr {
+        vertical-align: middle;
+        height: auto;
+    }
+
     .reservations-table th,
     .reservations-table td {
-        white-space: nowrap;
         padding: 0.45rem 0.6rem;
         font-size: 1.02rem;
-        line-height: 1.35;
         font-weight: 500;
         color: #222222 !important;
         vertical-align: middle;
+        display: table-cell;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        height: auto;
+        line-height: 1.3;
     }
 
     .reservations-table th:first-child,
@@ -222,11 +226,26 @@
 
     .reservations-table th {
         font-weight: 600;
+        white-space: nowrap;
     }
 
     .reservations-table .guest-col {
+        display: table-cell;
         white-space: nowrap;
-        min-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        word-break: normal;
+        min-width: 280px;
+    }
+
+    .reservations-table .guest-col strong {
+        display: inline;
+    }
+
+    .reservations-table .guest-col small {
+        display: inline;
+        margin-left: 0.5rem;
+        margin-right: 0.5rem;
     }
 
     .reservations-table .actions-col {
@@ -234,15 +253,25 @@
         min-width: 140px;
     }
 
+    .reservations-table .actions-col .btn {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+
     .reservations-table .badge {
         font-size: 0.88rem;
+        display: inline-block;
     }
 
     .reservations-table .inline-badges {
-        display: inline-flex;
+        display: flex;
         align-items: center;
         gap: 0.35rem;
         flex-wrap: nowrap;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .reservations-table .invoice-cell {

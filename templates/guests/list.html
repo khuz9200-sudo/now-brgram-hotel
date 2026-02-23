@@ -32,15 +32,15 @@
             <div class="card">
                 <div class="card-body">
                     <form method="get" class="row g-3">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label">{% trans "البحث | Search" %}</label>
                             <input type="text" name="search" class="form-control" placeholder="{% trans 'الاسم، الهاتف، رقم الهوية | Name, Phone, ID' %}" value="{{ request.GET.search }}">
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <label class="form-label">{% trans "الجنسية | Nationality" %}</label>
                             <input type="text" name="nationality" class="form-control" placeholder="{% trans 'الجنسية | Nationality' %}" value="{{ request.GET.nationality }}">
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <label class="form-label">{% trans "نوع الهوية | ID Type" %}</label>
                             <select name="id_type" class="form-select">
                                 <option value="">{% trans "الكل | All" %}</option>
@@ -50,6 +50,13 @@
                             </select>
                         </div>
                         <div class="col-md-2">
+                            <label class="form-label">{% trans "الحالة | Status" %}</label>
+                            <select name="show_active" class="form-select">
+                                <option value="false" {% if request.GET.show_active != "true" %}selected{% endif %}>{% trans "الكل | All Guests" %}</option>
+                                <option value="true" {% if request.GET.show_active == "true" %}selected{% endif %}>{% trans "النشطين فقط | Active Only" %}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-1">
                             <label class="form-label">&nbsp;</label>
                             <button type="submit" class="btn btn-primary w-100">
                                 <i class="fas fa-search me-2"></i>{% trans "بحث | Search" %}

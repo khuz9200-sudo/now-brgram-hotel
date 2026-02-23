@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from urllib.parse import urlencode
 from .models import Room, SystemSettings
 from reservations.models import Reservation
-from invoices.models import Invoice, InvoiceItem, InvoiceEditLog
+from invoices.models import Invoice, InvoiceItem, InvoiceEditLog, Payment
 from guests.models import Guest
 from expenses.models import Expense
 from .forms import QuickBookingForm, RoomCreateForm, RoomPriceForm
@@ -58,15 +58,15 @@ def dashboard(request):
     ).count()
 
 
-    # Get revenue statistics (exclude unpaid invoices from revenue totals)
-    paid_invoices_today = Invoice.objects.filter(invoice_date=today).exclude(
-        payment_method=Invoice.PAYMENT_METHOD_UNPAID
-    )
-    today_revenue_agg = paid_invoices_today.aggregate(
-        cash=Sum('total', filter=Q(payment_method='cash')),
-        visa=Sum('total', filter=Q(payment_method='visa')),
-        bank_transfer=Sum('total', filter=Q(payment_method='bank_transfer')),
-        total=Sum('total'),
+    # Get revenue statistics from ACTUAL PAYMENTS (not just invoices)
+    # This includes renewal payments and partial payments
+    payments_today = Payment.objects.filter(payment_date=today)
+    
+    today_revenue_agg = payments_today.aggregate(
+        cash=Sum('amount', filter=Q(payment_method='cash')),
+        visa=Sum('amount', filter=Q(payment_method='visa')),
+        bank_transfer=Sum('amount', filter=Q(payment_method='bank_transfer')),
+        total=Sum('amount'),
     )
 
     today_revenue_cash = today_revenue_agg.get('cash') or Decimal('0.00')
@@ -130,17 +130,11 @@ def dashboard(request):
         or Decimal('0.00')
     )
 
-    # Get recent reservations
-    period = request.GET.get('period', '').strip()
-    date_str = request.GET.get('date', '').strip()
-    only_invoices = request.GET.get('only_invoices') in ['1', 'true', 'on']
-
+    # Get recent reservations (always show today's records only)
+    period = 'day'
     base_date = today
-    if date_str:
-        try:
-            base_date = datetime.strptime(date_str, '%Y-%m-%d').date()
-        except ValueError:
-            base_date = today
+    date_str = today.strftime('%Y-%m-%d')
+    only_invoices = request.GET.get('only_invoices') in ['1', 'true', 'on']
 
     settle_token = '[SETTLED_FROM_UNPAID]'
     settled_from_unpaid_exists = InvoiceEditLog.objects.filter(
@@ -150,12 +144,19 @@ def dashboard(request):
 
     invoice_qs = (
         Invoice.objects.annotate(settled_from_unpaid=Exists(settled_from_unpaid_exists))
-        .prefetch_related('edit_logs')
+        # PERFORMANCE: Do NOT prefetch edit_logs - use count instead
+        .annotate(edit_logs_count=Count('edit_logs', distinct=True))
         .order_by('-invoice_date', '-created_at')
     )
 
+    local_now = timezone.localtime(timezone.now())
+    # PERFORMANCE: select_related for FK, prefetch for reverse FK with optimized queryset
     recent_reservations = Reservation.objects.select_related(
         'guest', 'room'
+    ).only(
+        'id', 'guest_id', 'room_id', 'booking_type', 'check_in', 'check_out', 
+        'actual_check_out', 'created_at', 'payment_method', 'guest__name_ar', 'guest__tribe',
+        'room__room_number', 'room__room_type'
     ).prefetch_related(
         Prefetch('invoices', queryset=invoice_qs)
     )
@@ -196,14 +197,29 @@ def dashboard(request):
         end = start + timedelta(days=1)
         return start, end
 
-    if period == 'day':
+    if not period and not date_str:
+        # Default view: show only active stays today
+        recent_reservations = recent_reservations.filter(
+            actual_check_out__isnull=True,
+            check_in__lte=local_now,
+        ).filter(
+            Q(check_out__isnull=True) | Q(check_out__gte=today)
+        )
+    elif period == 'day' or date_str:
+        # Date filter: show reservations created on the selected date
         start_dt, end_dt = _day_range(base_date)
-        recent_reservations = recent_reservations.filter(check_in__gte=start_dt, check_in__lt=end_dt)
+        recent_reservations = recent_reservations.filter(
+            created_at__gte=start_dt,
+            created_at__lt=end_dt,
+        )
     elif period == 'week':
         week_start = base_date - timedelta(days=6)
         start_dt, _ = _day_range(week_start)
         _, end_dt = _day_range(base_date)
-        recent_reservations = recent_reservations.filter(check_in__gte=start_dt, check_in__lt=end_dt)
+        recent_reservations = recent_reservations.filter(
+            created_at__gte=start_dt,
+            created_at__lt=end_dt,
+        )
     elif period == 'month':
         month_start = base_date.replace(day=1)
         if base_date.month == 12:
@@ -212,31 +228,24 @@ def dashboard(request):
             next_month = base_date.replace(month=base_date.month + 1, day=1)
         start_dt, _ = _day_range(month_start)
         end_dt, _ = _day_range(next_month)
-        recent_reservations = recent_reservations.filter(check_in__gte=start_dt, check_in__lt=end_dt)
-    elif date_str:
-        start_dt, end_dt = _day_range(base_date)
-        recent_reservations = recent_reservations.filter(check_in__gte=start_dt, check_in__lt=end_dt)
+        recent_reservations = recent_reservations.filter(
+            created_at__gte=start_dt,
+            created_at__lt=end_dt,
+        )
 
     if only_invoices:
         recent_reservations = recent_reservations.filter(invoices__isnull=False).distinct()
 
-    # Fetch recent reservations (increased limit to support grouping)
-    recent_reservations_list = list(recent_reservations.order_by('-created_at')[:20])
+    # Fetch recent reservations (PERFORMANCE: limit to 20, keep as queryset)
+    recent_reservations_list = recent_reservations.order_by('-created_at')[:20]
 
-    # Sort in Python by hotel choice (Hotel 1 first, then Hotel 2)
-    def get_sort_key(r):
-        # Primary sort: Hotel choice (Hotel 1 < Hotel 2)
-        # Secondary sort: Created at (descending)
-        # Note: We want Hotel 1 first. 'hotel1' < 'hotel2'.
-        # If no invoice, treat as 'hotel1' (default) or handle as 'hotel1'
-        inv = r.invoices.all()[0] if r.invoices.all() else None
-        hotel = inv.hotel_choice if inv else 'hotel1'
-        return (hotel, -r.created_at.timestamp())
+    # PERFORMANCE: Keep as list only after fetching to avoid lazy evaluation issues
+    recent_reservations = list(recent_reservations_list)
 
-    recent_reservations = sorted(recent_reservations_list, key=get_sort_key)
-
-    # Get all rooms with their reservations for dashboard
-    rooms = Room.objects.prefetch_related('reservations').all()
+    # Get all rooms (PERFORMANCE: only load necessary fields)
+    rooms = Room.objects.only('id', 'room_number', 'status').prefetch_related(
+        'reservations'  # Only current occupied reservation will be accessed via get_current_reservation()
+    ).all()
 
     # --- Checkout alerts (12:00) + optional late-charge action (after 15:00) ---
     # Business rule:
