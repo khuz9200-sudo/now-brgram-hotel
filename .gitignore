@@ -40,6 +40,9 @@ db.sqlite3.bak_*
 !requirements.txt
 !Procfile
 
+# Logs
+tunnel_log.txt
+
 # Scripts & Temp
 debug_*
 check_*
